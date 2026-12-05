@@ -1,0 +1,9 @@
+dist/
+node_modules/
+*.sqlite*
+*.apk
+*.jks
+.env
+__pycache__/
+*.pyc
+*.keystore
