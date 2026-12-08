@@ -214,8 +214,8 @@ export function noteRestoration(save: Save, world: number, now = Date.now()) {
   save.claims[key] = true;
 }
 
-export const abilityCooldownBonus = (s: Save) =>
-  (s.progression?.evolution[s.ally] ?? 0) +
+export const abilityCooldownBonus = (s: Save, index = s.ally) =>
+  (s.progression?.evolution[index] ?? 0) +
   (s.progression?.equipped === "hourglass"
     ? s.progression.relics.hourglass
     : 0);

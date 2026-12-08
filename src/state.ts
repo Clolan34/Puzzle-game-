@@ -76,7 +76,10 @@ export type Save = {
   lives: number;
   lifeAt: number;
   stock: Record<Power, number>;
-  prefs: typeof settings;
+  prefs: typeof settings & {
+    quality?: "ultra" | "high" | "medium" | "low" | "battery";
+    screenShake?: boolean;
+  };
   claims: Record<string, boolean>;
   lastDay: string;
   streak: number;
@@ -147,6 +150,12 @@ export function valid(s: any): s is Save {
         (k) => typeof s.prefs[k] === "boolean",
       ) ||
       !["en", "fr"].includes(s.prefs.lang) ||
+      (s.prefs.quality !== undefined &&
+        !["ultra", "high", "medium", "low", "battery"].includes(
+          s.prefs.quality,
+        )) ||
+      (s.prefs.screenShake !== undefined &&
+        typeof s.prefs.screenShake !== "boolean") ||
       !object(s.claims) ||
       !Object.entries(s.claims).every(
         ([k, v]) => /^[\w -]{1,110}$/.test(k) && v === true,

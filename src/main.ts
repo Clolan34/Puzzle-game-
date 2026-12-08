@@ -73,6 +73,26 @@ import {
 } from "./ui";
 import { Network, NetworkFault } from "./network";
 import {
+  announce,
+  feedback,
+  graphics,
+  guardianCue,
+  qualityFor,
+  selectedQuality,
+  transition,
+} from "./motion";
+import {
+  mountPresentation,
+  showPresentation,
+  companionCooldown,
+} from "./presentation-motion";
+import {
+  mountSceneMotion,
+  stopSceneMotion,
+  revealOnlineResult,
+} from "./scene-motion";
+import "./scene-motion.css";
+import {
   progressView,
   progressAction,
   seasonalExpedition,
@@ -118,6 +138,7 @@ let s = load(storage),
   result: ReturnType<typeof finish> = null,
   cloud: { revision: number; save: Save | null } | null = null,
   verified = 0,
+  verifiedKind: "tournament" | "friend" | "crew" = "tournament",
   crew: {
     name: string;
     code: string;
@@ -297,6 +318,8 @@ function missionRows(
     .join("");
 }
 function screen(name: string) {
+  const lastScreen = page;
+  stopSceneMotion(app);
   clearInterval(clock);
   clearTimeout(ht);
   board?.destroy();
@@ -307,7 +330,7 @@ function screen(name: string) {
   page = name;
   app.dataset.page = name;
   app.dataset.theme = s.theme;
-  app.classList.toggle("reduced", s.prefs.reduced);
+  app.classList.toggle("reduced", qualityFor(s.prefs) === "reduced");
   document.documentElement.lang = s.prefs.lang;
   app.style.setProperty(
     "--scene",
@@ -823,7 +846,7 @@ function screen(name: string) {
                   "Reveal three possible swaps.",
                 ][i] +
                 " Cooldown " +
-                (a.cool - s.up[i] + 1) +
+                companionCooldown(s, i) +
                 " moves.</small>" +
                 '<p class="feature-caption">' +
                 esc(
@@ -1187,6 +1210,7 @@ function screen(name: string) {
             vibration: "Vibration",
             reduced: "Reduced effects",
             labels: "Shape labels",
+            screenShake: "Screen shake",
           })
             .map(([k, t]) =>
               row(
@@ -1195,7 +1219,9 @@ function screen(name: string) {
                 '<button aria-label="' +
                   t +
                   '" role="switch" aria-checked="' +
-                  s.prefs[k as keyof typeof s.prefs] +
+                  (k === "screenShake"
+                    ? s.prefs.screenShake !== false
+                    : !!s.prefs[k as keyof typeof s.prefs]) +
                   '" class="switch" data-a="toggle:' +
                   k +
                   '"><i></i></button>',
@@ -1207,6 +1233,26 @@ function screen(name: string) {
               "",
               btn("lang", s.prefs.lang === "en" ? "English" : "Français"),
             ) +
+            '<label for="graphics">Graphics quality<select id="graphics">' +
+            graphics
+              .map(
+                (v) =>
+                  '<option value="' +
+                  v +
+                  '" ' +
+                  (v === selectedQuality(s.prefs) ? "selected" : "") +
+                  ">" +
+                  {
+                    ultra: "Ultra",
+                    high: "High",
+                    medium: "Medium",
+                    low: "Low",
+                    battery: "Battery saver",
+                  }[v] +
+                  "</option>",
+              )
+              .join("") +
+            '</select></label><p class="feature-caption">Reduced effects also honors your device’s reduced-motion setting.</p>' +
             btn("help", "How to play & support", "soft wide") +
             btn("privacy", "Privacy", "soft wide") +
             btn("reset", "Reset progress", "text"),
@@ -1428,7 +1474,9 @@ function screen(name: string) {
             "<h2>" +
             verified.toLocaleString() +
             "</h2>" +
-            green("scores", "View leaderboard"),
+            (verifiedKind === "crew"
+              ? green("crewView", "Back to Crew")
+              : green("scores", "View leaderboard")),
         );
       break;
   }
@@ -1440,21 +1488,58 @@ function screen(name: string) {
       screen("restore");
     };
   if (name === "game") launch();
-  if (name === "win" && !s.prefs.reduced)
-    for (let i = 0; i < 24; i++) {
-      const b = document.createElement("i");
-      b.className = "confetti";
-      b.style.cssText =
-        "left:" +
-        ((i * 37) % 100) +
-        "%;background:hsl(" +
-        ((i * 41) % 360) +
-        " 90% 65%);animation-delay:" +
-        (i % 5) * 0.1 +
-        "s";
-      app.append(b);
-    }
+  transition(app, name, lastScreen, s.prefs);
+  const motion = {
+    reduced: qualityFor(s.prefs) === "reduced",
+    quality: selectedQuality(s.prefs),
+  };
+  mountSceneMotion(app, name, {
+    ...motion,
+    world,
+    unlocked: s.unlocked,
+    storyBeat: beat,
+    companionSrc: asset("ally" + s.ally + ".webp"),
+    skipStory: true,
+  });
+  mountPresentation(app, name, motion, {
+    score: name === "win" ? result?.score : undefined,
+    portrait: asset("ally" + s.ally + ".webp"),
+  });
+  if (
+    name === "game" &&
+    r &&
+    guardianPhase(r) &&
+    r.turn === 0 &&
+    lastScreen !== "pause"
+  )
+    guardianCue(app, "entrance", guardianPhase(r)!.title, s.prefs);
+  if (name === "verified")
+    revealOnlineResult(app, {
+      kind: verifiedKind,
+      score: verified,
+      reduced: motion.reduced,
+    });
+  if (name === "settings") {
+    const select = $("#graphics") as HTMLSelectElement;
+    select.onchange = () => {
+      const quality = graphics.find((value) => value === select.value);
+      if (!quality) return;
+      s.prefs.quality = quality;
+      write();
+      transition(app, "settings", "settings", s.prefs);
+    };
+  }
   localize();
+}
+function cinema(options: Parameters<typeof showPresentation>[2]) {
+  showPresentation(
+    app,
+    {
+      reduced: qualityFor(s.prefs) === "reduced",
+      quality: selectedQuality(s.prefs),
+    },
+    options,
+  );
 }
 function end() {
   const r = s.active;
@@ -1469,10 +1554,28 @@ function end() {
     screen("fail");
     return;
   }
+  const defeated = !!r.l.goals.flat().find((g) => g.k === "guardian");
   result = finish(s);
   write();
   sound.play(result?.chest ? "chest" : "win");
+  feedback(s.prefs, "victory");
   screen("win");
+  if (result?.chest)
+    cinema({
+      kind: "chest",
+      title: "Milestone chest unlocked",
+      icon: asset("chest.svg"),
+      rarity:
+        result.id % 100 === 0
+          ? "mythical"
+          : result.id % 50 === 0
+            ? "legendary"
+            : "epic",
+    });
+  else if (defeated && qualityFor(s.prefs) !== "reduced") {
+    const win = app.querySelector<HTMLElement>(".paper h2");
+    if (win) win.dataset.guardianVictory = "true";
+  }
 }
 function resume() {
   const r = s.active;
@@ -1534,7 +1637,11 @@ function hud() {
         phase.remaining +
         '" aria-label="Guardian health"></meter></div></section>'
       : "");
-  $("#inventory").innerHTML = r.ticket
+  const inventory = $("#inventory");
+  const priorFocus = inventory.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement).dataset.a
+    : null;
+  const controls = r.ticket
     ? "<small>Ranked puzzle · standard swaps only</small>"
     : '<div class="tools">' +
       powers.map((k) => btnTool(k, "use")).join("") +
@@ -1547,7 +1654,17 @@ function hud() {
       ) +
       btn("hint", "Hint", "soft") +
       "</div>";
-  $("#info").textContent = arm
+  if (inventory.dataset.rendered !== controls) {
+    inventory.innerHTML = controls;
+    inventory.dataset.rendered = controls;
+    if (priorFocus)
+      Array.from(inventory.querySelectorAll<HTMLButtonElement>("button"))
+        .find((b) => b.dataset.a === priorFocus && !b.disabled)
+        ?.focus({ preventScroll: true });
+  }
+  const info = $("#info");
+  info.setAttribute("aria-live", r.deadline && !arm ? "off" : "polite");
+  info.textContent = arm
     ? (arm === "ally" ? a.skill : names[arm]) + " · Select a tile"
     : r.deadline
       ? "Time left · " +
@@ -1561,7 +1678,8 @@ function hud() {
             ? phase.hazard +
               " in " +
               phase.nextHazardIn +
-              " turns. Match Ice to suppress."
+              (phase.nextHazardIn === 1 ? " turn" : " turns") +
+              ". Match Ice to suppress."
             : "Match three gems of the same shape.";
   localize();
 }
@@ -1596,16 +1714,24 @@ function launch() {
   board = mount(
     host,
     r,
-    () => s.prefs.reduced,
+    () => qualityFor(s.prefs) === "reduced",
     () => s.prefs.labels,
     () => {
       busy = false;
       autoHint();
     },
+    () => qualityFor(s.prefs),
   );
   if (r.deadline)
     clock = window.setInterval(() => {
-      if (!busy && !timedOut()) hud();
+      if (!busy && !timedOut() && !arm) {
+        const info = $("#info");
+        const next =
+          "Time left · " +
+          Math.max(0, Math.ceil((r.deadline - Date.now()) / 1000)) +
+          "s";
+        if (info && info.textContent !== next) info.textContent = next;
+      }
     }, 500);
   const cell = (x: number, y: number) => {
     const q = host.getBoundingClientRect();
@@ -1701,6 +1827,7 @@ async function act(a: number, b: number, k?: Power | "ally") {
   sel = -1;
   scene.mark([]);
   clearTimeout(ht);
+  const phaseBefore = r.stage;
   const frames: Step[] = [];
   const ok =
     k === "ally"
@@ -1714,19 +1841,14 @@ async function act(a: number, b: number, k?: Power | "ally") {
     else if (!k) s.stats.turns++;
     write();
     sound.play(k ?? "swap");
-    if (s.prefs.vibration) navigator.vibrate?.(16);
+    feedback(
+      s.prefs,
+      frames.some((f) => f.effect || f.combo > 2) ? "power" : "light",
+    );
     hud();
     const burst = (t: string) => {
-      const n = $("#combo");
-      n.textContent = t;
-      n.animate(
-        [
-          { opacity: 1, transform: "scale(.8)" },
-          { opacity: 1, transform: "scale(1.05)" },
-          { opacity: 0 },
-        ],
-        { duration: s.prefs.reduced ? 1 : 580, fill: "forwards" },
-      );
+      const host = $("#combo");
+      if (host) announce(host, t, s.prefs);
     };
     if (k) burst(k === "ally" ? allies[s.ally].skill : names[k]);
     const effect = frames.find((f) => f.effect)?.effect;
@@ -1735,7 +1857,21 @@ async function act(a: number, b: number, k?: Power | "ally") {
       sound.play("lightning");
     }
     const hazard = frames.find((f) => f.hazard)?.hazard;
-    if (hazard && !s.prefs.reduced)
+    if (hazard)
+      guardianCue(
+        app,
+        "strike",
+        hazard === "lava" ? "Lava surge" : "Guardian rotation",
+        s.prefs,
+      );
+    else if (phaseBefore !== r.stage && guardianPhase(r))
+      guardianCue(app, "ward", guardianPhase(r)!.title, s.prefs);
+    if (
+      hazard &&
+      qualityFor(s.prefs) !== "reduced" &&
+      s.prefs.screenShake !== false &&
+      qualityFor(s.prefs) !== "battery"
+    )
       app
         .querySelector(".gamewrap")
         ?.animate(
@@ -1749,14 +1885,16 @@ async function act(a: number, b: number, k?: Power | "ally") {
         );
     await scene.animate(
       frames,
-      (n) => {
+      (n, title) => {
+        if (board?.scene !== scene) return;
         if (n > 1) {
           sound.play("combo");
-          burst("Cascade ×" + n);
-        }
+          burst((title ? title + " · " : "Cascade ×") + n);
+        } else if (title) burst(title);
       },
       k === "ally" ? allies[s.ally].p : k,
     );
+    if (board?.scene !== scene) return;
     if (k === "ally" && allies[s.ally].p === "hint")
       scene.mark(
         hints(r)
@@ -1767,6 +1905,7 @@ async function act(a: number, b: number, k?: Power | "ally") {
     sound.play("invalid");
     await scene.invalid(a, b);
   } else tell("No applicable tiles.");
+  if (board?.scene !== scene) return;
   busy = false;
   if (status(r) !== "playing") end();
   else if (!timedOut()) {
@@ -1878,6 +2017,12 @@ async function onlineAction(a: string, v: string) {
       const d = await net.api("submit", { ticket: r.ticket, actions: r.log });
       if (!Number.isSafeInteger(d.score) || d.score < 0)
         throw Error("Invalid server response.");
+      verifiedKind =
+        r.event === "Crew expedition"
+          ? "crew"
+          : net.code
+            ? "friend"
+            : "tournament";
       verified = d.score;
       s.active = null;
       write();
@@ -2082,8 +2227,14 @@ app.addEventListener("click", (e) => {
       break;
     case "toggle":
       {
-        const k = v as Exclude<keyof Save["prefs"], "lang">;
-        s.prefs[k] = !s.prefs[k];
+        if (v === "screenShake")
+          s.prefs.screenShake = s.prefs.screenShake === false;
+        else if (
+          ["music", "sound", "vibration", "reduced", "labels"].includes(v)
+        ) {
+          const k = v as "music" | "sound" | "vibration" | "reduced" | "labels";
+          s.prefs[k] = !s.prefs[k];
+        } else break;
         write();
         screen("settings");
       }
@@ -2147,6 +2298,12 @@ app.addEventListener("click", (e) => {
       beat = 0;
       screen("story");
       break;
+    case "storyskip":
+      if (page === "story" && beat < 2) {
+        beat = 2;
+        screen("story");
+      }
+      break;
     case "storynext":
       if (beat < 2) {
         beat++;
@@ -2161,14 +2318,23 @@ app.addEventListener("click", (e) => {
       if (world * 50 >= s.unlocked) world = Math.floor((s.unlocked - 1) / 50);
       screen("restore");
       break;
-    case "build":
+    case "build": {
+      const wasRestored = town(s, world).ranks.every(Boolean);
       if (build(s, world, +v)) {
         write();
         sound.play("chest");
         screen("restore");
-        tell(sites[+v] + " restored.");
+        cinema({
+          kind: "restoration",
+          title: sites[+v] + " restored",
+          icon: asset(siteIcons[+v] + ".svg"),
+          target: app.querySelector<HTMLElement>(".vista"),
+          site: +v,
+          major: !wasRestored && town(s, world).ranks.every(Boolean),
+        });
       }
       break;
+    }
     case "decor":
       if (s.towns[world] && ["Fern", "Coral", "Moonstone"].includes(v)) {
         s.towns[world].decor = v;
@@ -2187,6 +2353,12 @@ app.addEventListener("click", (e) => {
       if (upgrade(s, +v)) {
         write();
         screen("allies");
+        cinema({
+          kind: "level-up",
+          title: allies[+v].n + " reached rank " + s.up[+v],
+          icon: asset("ally" + v + ".webp"),
+          rarity: "rare",
+        });
       }
       break;
     case "progress":
@@ -2196,7 +2368,28 @@ app.addEventListener("click", (e) => {
         write();
         sound.play("chest");
         screen(page);
-        tell("Expedition progress updated.");
+        if (v === "evolve") {
+          const companion = progressView(s).companions[Number(detail)];
+          cinema({
+            kind: "evolution",
+            title: companion.title,
+            detail: "Companion evolution unlocked",
+            icon: asset("ally" + detail + ".webp"),
+            rarity: "legendary",
+          });
+        } else if (["pass", "mission", "craft", "relic"].includes(v)) {
+          cinema({
+            kind: "chest",
+            title:
+              v === "craft"
+                ? "Booster crafted"
+                : v === "relic"
+                  ? "Relic discovered or upgraded"
+                  : "Reward collected",
+            icon: asset("chest.svg"),
+            rarity: v === "pass" ? "epic" : v === "relic" ? "rare" : "common",
+          });
+        } else tell("Expedition progress updated.");
       } else tell("This action is not available yet.");
       break;
     case "buy":
@@ -2211,7 +2404,12 @@ app.addEventListener("click", (e) => {
         write();
         sound.play("chest");
         screen(page);
-        tell("Reward collected.");
+        cinema({
+          kind: "chest",
+          title: "Reward collected",
+          icon: asset("chest.svg"),
+          rarity: v === "daily" ? "common" : "rare",
+        });
       }
       break;
     case "download":

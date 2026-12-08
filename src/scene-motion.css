@@ -1,0 +1,771 @@
+/* Island atmosphere and atlas camera. Never hit-test decorative layers. */
+#app.ri-scenic > .ambient {
+  animation: none;
+  opacity: 0.16;
+}
+.ri-scene-env {
+  --ri-air: #b8f8e4;
+  --ri-light: #ffe3a3;
+  --ri-pan-x: 0px;
+  --ri-pan-y: 0px;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+  contain: strict;
+}
+.ri-scene-env > :is(span, div) {
+  position: absolute;
+  pointer-events: none;
+}
+.ri-sky-light {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 79% 8%, var(--ri-light), transparent 39%),
+    linear-gradient(160deg, transparent 40%, #17164385 95%);
+  opacity: 0.18;
+  animation: ri-change-light 27s ease-in-out infinite alternate;
+}
+.ri-weather-cloud {
+  width: 76%;
+  height: 25%;
+  filter: blur(14px);
+  background:
+    radial-gradient(ellipse at 32% 70%, #c2f5ff8a 0 5%, transparent 32%),
+    radial-gradient(ellipse at 51% 54%, #c6eaff64 0 12%, transparent 37%),
+    radial-gradient(ellipse at 62% 71%, #c5edfd78 0 9%, transparent 32%);
+  opacity: 0.26;
+}
+.ri-cloud-near {
+  top: 2%;
+  left: 40%;
+  translate: var(--ri-pan-x) var(--ri-pan-y);
+  animation: ri-near-cloud 28s ease-in-out infinite alternate;
+}
+.ri-cloud-far {
+  top: 19%;
+  left: -27%;
+  opacity: 0.35;
+  translate: calc(var(--ri-pan-x) * -0.45) calc(var(--ri-pan-y) * -0.45);
+  animation: ri-far-cloud 40s ease-in-out infinite alternate;
+}
+.ri-water-light {
+  inset: 59% -5% -13%;
+  background:
+    repeating-radial-gradient(
+      ellipse at 78% 106%,
+      #82ffd000 0 21px,
+      #a6fbe355 23px 24px,
+      #82ffd000 28px 47px
+    ),
+    linear-gradient(transparent, #20c2ad24);
+  opacity: 0.22;
+  transform: scaleX(1.12) rotate(-3deg);
+  animation: ri-water 13s ease-in-out infinite alternate;
+}
+.ri-water-falls {
+  left: 66%;
+  top: 34%;
+  width: 8%;
+  height: 46%;
+  opacity: 0.27;
+  background:
+    repeating-linear-gradient(
+      177deg,
+      transparent 0 3px,
+      #b9ffec69 5px 6px,
+      transparent 8px 12px
+    ),
+    linear-gradient(
+      90deg,
+      transparent 15%,
+      #71f9f982 47%,
+      #d8ffee9c 52%,
+      transparent 74%
+    );
+  clip-path: polygon(42% 0, 68% 0, 64% 61%, 84% 99%, 13% 99%, 42% 60%);
+  filter: blur(2px);
+  mask-image: linear-gradient(transparent, #000 24%, #000 72%, transparent);
+  animation: ri-waterfall 1.8s linear infinite;
+}
+.ri-floating-islet {
+  width: clamp(54px, 11vw, 150px);
+  aspect-ratio: 1.52;
+  top: 20%;
+  right: 9%;
+  opacity: 0.66;
+  translate: var(--ri-pan-x) var(--ri-pan-y);
+  clip-path: polygon(
+    0 38%,
+    26% 12%,
+    47% 4%,
+    62% 18%,
+    75% 12%,
+    100% 36%,
+    89% 62%,
+    64% 67%,
+    54% 95%,
+    31% 61%,
+    8% 61%
+  );
+  background:
+    radial-gradient(ellipse at 49% 29%, #eadca2, transparent 26%),
+    repeating-linear-gradient(116deg, #1a354d87 0 9px, transparent 10px 15px),
+    linear-gradient(
+      177deg,
+      #93b984 1%,
+      #74cca6 36%,
+      #5e8c87 39%,
+      #325262 66%,
+      #2c3b53
+    );
+  animation: ri-islet-float 8s ease-in-out infinite alternate;
+}
+.ri-sky-motes {
+  inset: 0;
+}
+.ri-sky-mote {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--size) * 1px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ri-air);
+  box-shadow: 0 0 5px var(--ri-air);
+  opacity: 0.62;
+  animation: ri-mote-rise 8s ease-in-out calc(var(--delay) * 1s) infinite;
+}
+.ri-sky-flock {
+  top: 14%;
+  left: -6%;
+  width: 110%;
+  height: 18%;
+  animation: ri-flight 38s linear infinite;
+}
+.ri-sky-bird {
+  position: absolute;
+  top: calc(24% + var(--n) * 19%);
+  left: calc(var(--n) * 2.4%);
+  width: clamp(12px, 2vw, 24px);
+  aspect-ratio: 2;
+  clip-path: polygon(
+    0 0,
+    28% 18%,
+    50% 58%,
+    74% 28%,
+    100% 0,
+    82% 54%,
+    62% 74%,
+    50% 100%,
+    38% 76%,
+    18% 59%
+  );
+  background: #def6e7bb;
+  animation: ri-wings 0.85s ease-in-out calc(var(--n) * -0.16s) infinite
+    alternate;
+}
+.ri-sky-companion {
+  top: 50%;
+  right: 7%;
+  width: clamp(58px, 10vw, 114px);
+  aspect-ratio: 1;
+  border-radius: 48% 51% 44% 52%;
+  border: 1px solid #d7ffcaa9;
+  box-shadow:
+    0 0 25px #92e9d969,
+    inset 0 0 22px #fff6c08c;
+  background: radial-gradient(circle, #f9f9aa4d, #4dcacb36 64%, transparent);
+  mask-image: radial-gradient(circle, #000 40%, #000e 56%, transparent 69%);
+  transform: rotate(12deg);
+  animation: ri-familiar-flight 8s ease-in-out infinite alternate;
+}
+.ri-sky-companion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.ri-scene-env[data-climate="embers"] {
+  --ri-air: #ffcb79;
+  --ri-light: #f77955;
+  background: radial-gradient(ellipse at 90% 80%, #da623332, transparent 42%);
+}
+.ri-scene-env[data-climate="aurora"] {
+  --ri-air: #bfedff;
+  --ri-light: #b8b9ff;
+}
+.ri-scene-env[data-climate="dust"] {
+  --ri-air: #ffe8b5;
+  --ri-light: #efc48e;
+}
+.ri-scene-env[data-climate="snow"] {
+  --ri-air: #ebfaff;
+  --ri-light: #a4daff;
+  background: linear-gradient(150deg, #a6edff35, transparent 55%);
+}
+.ri-scene-env[data-climate="mist"] {
+  --ri-air: #96ebba;
+  --ri-light: #98c4d6;
+}
+.ri-scene-env[data-climate="storm"] {
+  --ri-air: #d5ebff;
+  --ri-light: #8d99cf;
+}
+.ri-scene-env[data-climate="leaves"] {
+  --ri-air: #a2ef88;
+  --ri-light: #e3f395;
+}
+.ri-scene-env[data-climate="snow"] .ri-sky-mote {
+  animation-name: ri-mote-fall;
+  animation-duration: 11s;
+  box-shadow: none;
+}
+.ri-scene-env[data-climate="leaves"] .ri-sky-mote {
+  animation-name: ri-mote-fall;
+  border-radius: 6px 1px;
+  aspect-ratio: 1.5;
+}
+.ri-scene-env[data-climate="storm"] .ri-sky-light {
+  animation: ri-storm-light 16s ease-in-out infinite;
+}
+.ri-scene-env:is([data-climate="mist"], [data-climate="snow"]) .ri-cloud-far {
+  inset: auto auto 11% -10%;
+  width: 106%;
+  opacity: 0.62;
+}
+.ri-aurora {
+  inset: 6% -16% 48%;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 32%,
+    #71ffd77a 43%,
+    #c289ff72 47%,
+    transparent 61%
+  );
+  filter: blur(10px);
+  rotate: -10deg;
+  animation: ri-far-cloud 17s ease-in-out infinite alternate;
+  opacity: 0.48;
+}
+.ri-rain {
+  inset: -25% -8%;
+  background:
+    repeating-linear-gradient(
+      112deg,
+      transparent 0 70px,
+      #d4f0ff42 71px 72px,
+      transparent 74px 88px
+    ),
+    repeating-linear-gradient(
+      176deg,
+      #d1dcf000 0 32px,
+      #d1dcf080 42px 59px,
+      #d1dcf000 70px 114px
+    );
+  background-size:
+    127px 97px,
+    211px 147px;
+  mask-image: linear-gradient(transparent, #000 28%, #000 64%, transparent);
+  opacity: 0.22;
+  animation: ri-rain-flow 1.7s linear infinite;
+}
+#app[data-page="splash"].ri-scenic .crest {
+  animation: ri-crest-intro 0.8s cubic-bezier(0.18, 0.82, 0.2, 1) both;
+}
+#app[data-page="home"].ri-scenic .menu .crest {
+  animation: ri-crest-hover 9s ease-in-out infinite alternate;
+}
+
+.ri-map-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  padding: 1px 5px 7px;
+  width: min(100%, 860px);
+  margin-inline: auto;
+}
+.ri-map-route {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff3b7;
+  font: 800 clamp(0.66rem, 2vw, 0.9rem) var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: 0 2px 5px #133644;
+}
+.ri-map-boat {
+  display: inline-block;
+  margin-right: 0.55em;
+  width: 23px;
+  height: 18px;
+  vertical-align: -0.24em;
+  background: linear-gradient(172deg, #fff2aa 0 65%, #dcad6a 66%);
+  clip-path: polygon(
+    0 71%,
+    34% 69%,
+    53% 0,
+    60% 18%,
+    88% 64%,
+    100% 70%,
+    82% 92%,
+    19% 96%
+  );
+  animation: ri-map-vessel 3.4s ease-in-out infinite alternate;
+}
+.ri-map-zoom {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex: none;
+}
+.ri-map-zoom button {
+  display: grid;
+  place-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid #edc987;
+  border-radius: 13px;
+  background: linear-gradient(#2a5277ee, #172945ed);
+  color: #fff1c4;
+  font: 800 0.9rem var(--display);
+  line-height: 1;
+  padding: 2px 5px;
+  touch-action: manipulation;
+}
+.ri-map-zoom button:nth-child(2) {
+  min-width: 55px;
+  font-variant-numeric: tabular-nums;
+}
+.ri-map-zoom button:disabled {
+  opacity: 0.42;
+}
+.ri-map-zoom button:focus-visible {
+  outline: 3px solid #88fff6;
+  outline-offset: 2px;
+}
+.atlas.ri-atlas-surface {
+  display: block;
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.ri-map-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+  gap: 12px;
+  width: var(--ri-map-base, 100%);
+  zoom: var(--ri-map-scale, 1);
+}
+.ri-map-content .isle:not(:disabled) {
+  border-color: #fff0a7;
+  box-shadow:
+    inset 0 0 1px #fff9,
+    0 0 11px #f6c85b3d,
+    0 3px #28273a;
+}
+.ri-map-content .isle:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 77% 34%, #eff68a56, transparent 39%);
+  opacity: 0.4;
+}
+.ri-marker-current,
+.ri-unlock-arrival {
+  isolation: isolate;
+}
+.ri-unlock-arrival {
+  animation: ri-unlock 1.05s cubic-bezier(0.22, 0.72, 0.24, 1) both;
+}
+.ri-marker-current::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #c8fff8;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: ri-route-breathe 2.8s ease-out infinite;
+}
+.ri-region-window {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ri-region-window::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 28%,
+    #d9f8f646 52%,
+    transparent 70%
+  );
+  animation: ri-region-pass 1.15s ease-out both;
+}
+.ri-story-frame {
+  isolation: isolate;
+}
+.ri-story-frame::before,
+.ri-story-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.ri-story-frame::before {
+  background:
+    linear-gradient(#1224368c, transparent 24%, transparent 62%, #1023359c),
+    radial-gradient(ellipse at 68% 15%, #f5dea658, transparent 50%);
+}
+.ri-story-frame::after {
+  background: linear-gradient(
+    125deg,
+    transparent 26%,
+    #e0faef58 49%,
+    transparent 67%
+  );
+  animation: ri-region-pass 1.25s ease-out both;
+}
+.ri-story-frame > img:first-child {
+  animation: ri-story-camera 7s cubic-bezier(0.15, 0.57, 0.35, 1) both;
+  transform-origin: 68% 36%;
+}
+.ri-story-frame[data-ri-story-beat="1"] > img:first-child {
+  transform-origin: 39% 45%;
+}
+.ri-story-frame[data-ri-story-beat="2"] > img:first-child {
+  transform-origin: 66% 57%;
+}
+.ri-story-frame .speaker {
+  z-index: 2;
+  box-shadow:
+    0 6px 14px #0a304ca6,
+    0 0 12px #ffe7a24d;
+  animation: ri-story-portrait 480ms cubic-bezier(0.18, 0.72, 0.25, 1) both;
+}
+.ri-story-line {
+  animation: ri-story-speech 440ms ease-out both;
+}
+.ri-story-skip {
+  margin: 8px auto 0;
+  display: block;
+  touch-action: manipulation;
+}
+.ri-restoration-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 77% 22%, #fff4ad66, transparent 39%);
+  animation: ri-scene-soft 1.2s ease-out both;
+}
+.ri-verified-seal {
+  margin: 4px auto 10px;
+  width: max-content;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 4px 14px;
+  border: 1px solid #d7a75c;
+  background: #fff6d2;
+  color: #1b5049;
+  box-shadow: 0 2px #bd8d4d40;
+  font: 800 0.83rem var(--display);
+  animation: ri-verified-reveal 0.52s cubic-bezier(0.21, 0.75, 0.2, 1) both;
+}
+.ri-verified-seal[data-kind="crew"] {
+  border-color: #3f8875;
+}
+
+@keyframes ri-change-light {
+  0%,
+  22% {
+    opacity: 0.17;
+    filter: none;
+  }
+  80%,
+  100% {
+    opacity: 0.35;
+    filter: hue-rotate(111deg);
+  }
+}
+@keyframes ri-near-cloud {
+  to {
+    transform: translateX(-26%) translateY(10%) scale(1.09);
+  }
+}
+@keyframes ri-far-cloud {
+  to {
+    transform: translateX(36%) translateY(6%);
+  }
+}
+@keyframes ri-water {
+  to {
+    transform: translateX(-3%) scaleX(1.15) rotate(2deg);
+    opacity: 0.33;
+  }
+}
+@keyframes ri-waterfall {
+  to {
+    background-position:
+      2px 13px,
+      0 0;
+  }
+}
+@keyframes ri-islet-float {
+  to {
+    transform: translateY(11px) rotate(-2deg);
+    opacity: 0.53;
+  }
+}
+@keyframes ri-flight {
+  from {
+    transform: translateX(-10%);
+  }
+  62%,
+  100% {
+    transform: translateX(111%);
+  }
+}
+@keyframes ri-wings {
+  to {
+    transform: scaleY(0.27);
+  }
+}
+@keyframes ri-familiar-flight {
+  to {
+    transform: translate(7px, -14px) rotate(-7deg);
+    opacity: 0.76;
+  }
+}
+@keyframes ri-mote-rise {
+  0%,
+  100% {
+    transform: translate(0, 6px);
+    opacity: 0.18;
+  }
+  46% {
+    transform: translate(13px, -18px);
+    opacity: 0.74;
+  }
+}
+@keyframes ri-mote-fall {
+  0% {
+    transform: translate(-9px, -20px) rotate(0);
+    opacity: 0.12;
+  }
+  43% {
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate(16px, 35px) rotate(60deg);
+    opacity: 0;
+  }
+}
+@keyframes ri-storm-light {
+  0%,
+  62%,
+  100% {
+    opacity: 0.2;
+  }
+  71% {
+    opacity: 0.33;
+  }
+  80% {
+    opacity: 0.23;
+  }
+}
+@keyframes ri-rain-flow {
+  to {
+    background-position:
+      -127px 97px,
+      -211px 147px;
+  }
+}
+@keyframes ri-crest-intro {
+  from {
+    transform: translateY(15px) scale(0.92);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(0) scale(1.018);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ri-crest-hover {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes ri-map-vessel {
+  to {
+    transform: translateY(-3px) rotate(-7deg);
+  }
+}
+@keyframes ri-unlock {
+  from {
+    filter: brightness(1.48);
+    box-shadow: 0 0 24px #fff1b0;
+  }
+  to {
+    filter: none;
+  }
+}
+@keyframes ri-route-breathe {
+  from {
+    opacity: 0.9;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 0.12;
+    transform: scale(1.06);
+  }
+}
+@keyframes ri-region-pass {
+  from {
+    transform: translateX(-55%);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateX(47%);
+    opacity: 0;
+  }
+}
+@keyframes ri-story-camera {
+  from {
+    transform: scale(1.02) translateX(-1%);
+  }
+  to {
+    transform: scale(1.105) translateX(1%);
+  }
+}
+@keyframes ri-story-portrait {
+  from {
+    transform: translateY(8px) scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ri-story-speech {
+  from {
+    transform: translateY(5px);
+    opacity: 0.12;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ri-scene-soft {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+@keyframes ri-verified-reveal {
+  from {
+    transform: translateY(6px) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.ri-motion-hidden .ri-scene-env *,
+.ri-motion-hidden .ri-map-boat,
+.ri-motion-hidden .ri-marker-current::before,
+.ri-motion-hidden .ri-story-frame > img,
+.ri-motion-hidden :is(.menu, .splash) .crest {
+  animation-play-state: paused !important;
+}
+.ri-motion-reduced.ri-scenic * {
+  scroll-behavior: auto;
+}
+#app.ri-motion-reduced
+  :is(
+    .ri-scene-env *,
+    .ri-map-boat,
+    .ri-unlock-arrival,
+    .ri-story-frame *,
+    .ri-story-line,
+    .menu .crest,
+    .splash .crest
+  ),
+#app.ri-motion-reduced .ri-region-window::before,
+#app.ri-motion-reduced .ri-marker-current::before,
+#app.ri-motion-reduced .ri-story-frame::after,
+#app.ri-motion-reduced .ri-restoration-window::after,
+#app[data-ri-quality="battery"]
+  :is(.ri-scene-env *, .ri-map-boat, .menu .crest),
+#app[data-ri-quality="battery"] .ri-marker-current::before,
+.ri-verify-still {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #app.ri-scenic
+    :is(
+      .ri-scene-env *,
+      .ri-map-boat,
+      .ri-unlock-arrival,
+      .ri-story-frame *,
+      .ri-story-line,
+      .menu .crest,
+      .splash .crest
+    ),
+  #app.ri-scenic .ri-region-window::before,
+  #app.ri-scenic .ri-marker-current::before,
+  #app.ri-scenic .ri-story-frame::after,
+  #app.ri-scenic .ri-restoration-window::after,
+  .ri-verified-seal {
+    animation: none !important;
+  }
+}
+@media (max-width: 580px) {
+  .ri-map-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ri-map-controls {
+    padding-inline: 0;
+    padding-bottom: 5px;
+  }
+  .ri-map-route {
+    letter-spacing: 0.095em;
+  }
+  .ri-floating-islet {
+    top: 24%;
+    right: 1%;
+    opacity: 0.34;
+  }
+  .ri-sky-companion {
+    right: 0%;
+    top: 38%;
+    width: 58px;
+    opacity: 0.72;
+  }
+  .ri-water-falls {
+    left: 72%;
+    opacity: 0.18;
+  }
+}

@@ -13,7 +13,8 @@ build="$sdk/build-tools/35.0.0"
 "$build/apksigner" verify --verbose --print-certs "$apk"
 "$build/zipalign" -c -P 16 4 "$apk"
 metadata="$("$build/aapt" dump badging "$apk")"
-[[ "$metadata" == *"name='studio.relicisles.gemquest.qa'"* ]]
+[[ "$metadata" == *"name='studio.relicisles.gemquest.motionqa'"* ]]
+[[ "$metadata" == *"uses-permission: name='android.permission.VIBRATE'"* ]]
 [[ "$metadata" == *"launchable-activity: name='studio.relicisles.gemquest.MainActivity'"* ]]
 printf '%s\n' "$metadata" | awk 'NR <= 6 || /^launchable-activity/'
 unzip -tq "$apk"

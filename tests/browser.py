@@ -15,7 +15,9 @@ if __name__=='__main__':
   path=json.loads(Path('docs/solutions.json').read_text())[0]['moves'];swipe(p,*path[0],6,6);click(p,'pause');click(p,'home');p.reload();at(p,'home');click(p,'play');p.wait_for_selector('canvas');p.wait_for_timeout(270)
   for a,z in path[1:]:swipe(p,a,z,6,6)
   at(p,'win');assert state(p)['unlocked']==2;click(p,'levels');assert p.locator('[data-a="level:3"]').is_disabled();click(p,'atlas');click(p,'home');click(p,'camp');click(p,'journal');click(p,'chapter:0');click(p,'storynext');click(p,'storynext');click(p,'storynext');at(p,'restore');click(p,'build:0');click(p,'decor:Coral');assert state(p)['towns']['0']['decor']=='Coral'
-  click(p,'camp');click(p,'allies');click(p,'equip:0');click(p,'up:0');assert state(p)['up'][0]==2;click(p,'camp');click(p,'modes');p.locator('#seed').fill('12001');click(p,'mode:2');click(p,'start');p.wait_for_selector('canvas');p.wait_for_timeout(300);assert state(p)['active']['deadline']>0;click(p,'ally');p.locator('#board').tap(position={'x':60,'y':60});p.wait_for_timeout(220)
+  click(p,'camp');click(p,'allies');click(p,'equip:0');click(p,'up:0');assert state(p)['up'][0]==2;
+  while p.locator('dialog[open]').count():p.locator('dialog[open] button').click()
+  click(p,'camp');click(p,'modes');p.locator('#seed').fill('12001');click(p,'mode:2');click(p,'start');p.wait_for_selector('canvas');p.wait_for_timeout(300);assert state(p)['active']['deadline']>0;click(p,'ally');p.locator('#board').tap(position={'x':60,'y':60});p.wait_for_timeout(220)
   if state(p)['active']:assert state(p)['active']['cool']>0
   if p.locator('#app').get_attribute('data-page')=='win':click(p,'next');click(p,'mode:3');click(p,'start');p.wait_for_selector('canvas')
   for w,h in [(320,568),(360,740),(768,1024),(1366,768)]:
