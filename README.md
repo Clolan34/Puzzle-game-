@@ -1,32 +1,51 @@
-# Relic Isles: Rise of the Ancient Guardians
+# Relic Isles · Gem Quest — Rise of the Ancient Guardians
 
-V3 milestone 1 is a standalone web update based on the December 5 Relic Isles Adventure export. It is not a new Android release or the full V3 expansion.
+An offline-first match-three game for Android and modern browsers. Its 1,000 campaign levels cover 20 tropical fantasy islands. Explorer camp contains the story journal, restoration, companions, puzzle modes, achievement collection and optional online competitions.
 
 ## Play
 
-1. Download `Relic-Isles-V3-Milestone-1.html`.
-2. Open it in a current browser. If it blocks local module scripts, serve the file from a local static server and open it there.
-3. From **Explorer camp → Puzzle modes**, select **Guardian trial**, a difficulty, and a seed, then press **Play**. Break the ward by matching its displayed weakness. In phase two, match a different weakness and reach the score target.
-4. The normal campaign is available from the main **Play** button. The game keeps the existing web save key and format; work from a copy if checking an existing save. Browser storage is scoped to the browser and origin; this build does not transfer a save out of an installed Android app.
+On Android, the 3.0 QA APK installs as **Relic Isles QA** using application ID `studio.relicisles.gemquest.qa`. It is a separate app, so it does not overwrite the old installation or import its local save. The production application ID remains `studio.relicisles.gemquest`. Android 6+ is the manifest minimum; physical-device compatibility has not been certified.
 
-## What's new
+The standalone HTML contains the game, artwork, fonts and audio implementation. Download it and open it in a modern browser. Embedded previews and phone file viewers can restrict scripts. The APK provides the most direct phone experience. Hosted websites, downloaded files and the APK have separate local saves.
 
-- Seeded, offline Guardian Trial with two distinct gem weaknesses, two phases, and a phase/health indicator.
-- Goal-aware hints simulate up to ten candidate swaps without changing player state. Ranked puzzles still disable hints.
-- Original campaign, artwork, controls, and storage schema are preserved. The downloadable Library originals and GitHub main branch are unmodified.
-- No new runtime packages, network endpoints, accounts, or billing. The existing optional online features are unchanged and were not revalidated.
+Tap neighboring gems or swipe to match three. Use arrows and Enter on a focused board or H for hints. Four in a line creates stripes, five creates a prism, and a T or L creates a burst. Combine specials for larger effects. Use the green Play button to start or resume. The Explorer camp button opens the expansion.
 
-## Rebuild and test
+## New in 3.0
 
-This branch contains the exported build and a reversible patch, not the original unbundled Android/Vite project. Keep the original export and ZIP as backups. The patch refuses unrecognized exports and will not overwrite an existing output file.
+- Guardian Trial and Boss Rush with tracked weaknesses, six elemental effects and timed board hazards. Zen mode and objective-aware hints.
+- Relic vault and workshop, companion evolution, treasure-hunt progress, and island restoration milestones.
+- Seasonal expeditions, daily and weekly missions, and a free seasonal rewards track.
+- Optional online Crew expeditions, regional rankings, cloud revision conflict handling, and account deletion. The SQLite server must be configured separately for shared use.
 
-- `node tools/upgrade-export.mjs /path/to/Relic-Isles-Adventure.html`
-- `node tools/test-export.mjs`
+[Release and verification notes](docs/V3-Release.md)
 
-Engine validation: 1,000 legal campaign opening boards without initial matches; all 20 campaign guardian stages solved by an automated replay; 60 trial setups solved; 619 mid-trial hints checked for legality and non-mutation. Also checked active-save round trips, first-clear reward deduplication, disabled ranked hints, and bundle syntax. This does not establish solvability for every campaign level or coverage of every trial seed.
+## Develop
 
-## Release gates
+Use Node 24.12+ and npm. Install dependencies with `npm ci`. Start the frontend with `npm run dev`. To play with online services on one origin, run the following from the project directory.
 
-- First: recover and inspect the unbundled source ZIP, integrate these changes in the original source, and run the web/Android UI end to end (including save migration and offline relaunch).
-- Next: elemental powers, more distinctive guardian abilities and reactions, companion evolution, treasure hunt and restoration expansion, and a profile of input, frame rate and memory on Android.
-- Later: V4 events/crafting, V5 online features, monetization and publishing. No new APK, AAB, physical device test, or performance benchmark was produced for this checkpoint.
+```sh
+npm run build
+npm run server
+```
+
+Visit **http://127.0.0.1:4141**. Select **Explorer camp → Online expeditions → Connect**. Register or choose an online guest. The bundled SQLite server initializes its database on first start. It requires no third-party accounts, AI keys or paid services. The supplied web build under `dist/` can also be served by a static web host. First load it online to populate its offline cache.
+
+## Validate and package
+
+```sh
+npm test
+npm run validate -- 12000
+npm run build
+npx cap sync
+```
+
+The `android/` and `ios/` directories are native Capacitor projects. Use JDK 21, Android SDK 35 and build-tools 34/35 for Android. From `android/`, run `./gradlew assembleDebug`. The resulting APK is under `app/build/outputs/apk/debug/`. For iOS, run the sync on macOS with CocoaPods and Xcode installed. Select a development team in Xcode before building.
+
+Use the included Git history with `git clone source-history.bundle relic-isles` from the extracted directory. A GitHub Actions workflow checks pushes and pull requests after the project is connected to a repository.
+
+## Guides
+
+- [Game mechanics, level editing and art](docs/Development.md)
+- [Online configuration and database](docs/Online.md)
+- [Mobile releases and monetization](docs/Release.md)
+- [Testing report and known limitations](docs/Testing.md)

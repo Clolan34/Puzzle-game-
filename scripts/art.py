@@ -1,0 +1,27 @@
+from pathlib import Path
+import io,math,cairosvg
+from PIL import Image,ImageOps
+from fontTools.ttLib import TTFont
+from fontTools.pens.svgPathPen import SVGPathPen
+A=Path('public/art')
+def grad(k,colors):return '<linearGradient id="'+k+'" x2="24%" y2="100%">'+''.join(f'<stop offset="{i/(len(colors)-1)}" stop-color="{c}"/>' for i,c in enumerate(colors))+'</linearGradient>'
+def path(d,c,stroke='none',w=1):return f'<path d="{d}" fill="{c}" stroke="{stroke}" stroke-width="{w}" stroke-linejoin="round" fill-rule="evenodd"/>'
+def file(n,body,box='0 0 64 64'):(A/(n+'.svg')).write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'">'+body+'</svg>')
+def raster(n,w,h):return Image.open(io.BytesIO(cairosvg.svg2png(url=str(A/(n+'.svg')),output_width=w,output_height=h))).convert('RGBA')
+shapes=['M4 23 18 8 46 8 60 23 32 59Z','M31 3 46 7 57 19 61 32 55 47 44 57 31 61 17 55 7 44 3 30 9 16 19 8Z','M32 3 56 16 57 45 32 60 7 46 6 18Z','M4 52Q4 24 24 16Q40 12 60 3Q59 32 45 46Q30 56 14 52L6 61Z','M32 4 59 22 52 52 32 60 11 52 4 23Z','M18 6H46Q58 6 58 18V46Q58 58 46 58H18Q6 58 6 46V18Q6 6 18 6Z']
+facets=['M4 23H20L32 59 26 25 34 12 45 23 32 59 51 24 60 23 46 8 34 12 18 8 20 23Z','M9 16 21 20 31 10 45 16 52 28 59 33 51 45 42 51 32 58 21 50 13 42 15 31 21 20 32 15 44 21 50 30 44 42 31 49 20 42 15 31Z','M6 18 18 23 32 14 45 22 56 16 48 26 47 41 32 50 32 60 26 51 17 43 18 23Z','M8 53Q37 32 55 10Q39 36 17 49L19 33 25 27 24 40 36 31 44 28 31 40 45 37 39 43 23 46Z','M4 23 17 26 30 13 44 23 59 22 47 31 43 47 32 52 32 60 24 51 18 47 17 26 31 19 43 26 46 32 32 25Z','M15 13H47L53 20V44L44 52H20L12 44V23L20 15 23 19 17 25V42L23 47H42L47 42V25L42 19H23Z']
+pals=['#ffe6fa #ff6fd2 #e21194 #8e005f','#d7ffff #40cdff #0084e2 #14449e','#fff6a0 #ffdd37 #ff9a08 #ba4b08','#efffac #91fa49 #20b532 #076632','#f4d3ff #c879ff #9342dc #512389','#fff0ad #ffa83b #ff6915 #ad370e']
+atlas=Image.new('RGBA',(480,80))
+for i,(o,f,cs) in enumerate(zip(shapes,facets,pals)):
+ c=cs.split();file('gem'+str(i),'<defs>'+grad('g',c)+grad('f',[c[0],c[2],c[3]])+'</defs>'+path(o,'url(#g)',c[0],2)+path(f,'url(#f)')+path('M15 20Q19 11 29 12L23 15 20 20Z','#fff'));atlas.paste(raster('gem'+str(i),80,80),(i*80,0))
+atlas.save(A/'gems.png')
+defs='<defs>'+grad('g',['#fffac8','#ffda4c','#ed931d','#b8611c'])+grad('b',['#ccffff','#3edbea','#087db2'])+grad('v',['#eec0ff','#a45fcd','#64328f'])+grad('w',['#f8be73','#b77845','#754035'])+grad('l',['#dcff91','#68d347','#248255'])+'</defs>'
+icons={'star':[('g','M32 3 40 21 61 25 46 39 50 59 32 49 14 59 17 39 3 25 24 21Z')],'coin':[('g','M32 4A28 28 0 1 0 32.1 4Z'),('w','M32 15 44 31 32 48 20 31Z')],'heart':[('v','M32 57 9 35C-5 16 17 0 32 17C49 0 70 17 55 36Z')],'compass':[('b','M32 4A28 28 0 1 0 32.1 4Z'),('g','M47 12 36 38 17 52 27 26Z')],'chest':[('w','M5 28Q7 11 22 8L49 9Q59 12 60 28L56 51 13 57 5 47Z'),('g','M6 29 59 25 59 33 7 37ZM16 12 23 10 20 28 14 29ZM43 10 49 11 52 26 45 26ZM26 28 40 27 40 36 33 42 26 37Z')],'hammer':[('w','M36 23 44 30 17 58 9 58 6 51Z'),('b','M24 13 36 5 59 24 52 36 43 37 21 20Z')],'shuffle':[('b','M4 17C24 13 28 21 35 30Q43 42 48 40L47 32 62 44 48 57V49Q35 51 23 31Q17 22 5 26ZM4 44Q15 44 23 34L28 41Q19 55 4 53ZM32 21Q40 12 48 15L47 7 61 19 48 32V24Q42 22 38 28Z')],'bomb':[('v','M32 5A27 27 0 1 0 32.1 5Z'),('b',shapes[0])],'lightning':[('g','M35 2 10 35H28L20 62 56 23H37L48 2Z')],'moves':[('b','M32 5A27 27 0 1 0 32.1 5Z'),('g','M27 15H37V27H49V37H37V49H27V37H15V27H27Z')],'blast':[('g','M31 2 38 20 53 9 48 26 63 29 49 38 58 53 40 48 35 63 26 48 8 56 14 39 1 32 18 27 10 10 25 20Z')],'temple':[('w','M3 54H61V61H3ZM11 46H53V54H11ZM15 25H49V48H15Z'),('g','M6 26 32 5 58 26 54 31H10ZM17 30H24V47H17ZM40 30H47V47H40Z'),('b','M26 48V36Q32 27 38 36V48Z')],'bridge':[('w','M3 41Q31 24 61 40V48Q30 33 3 50ZM7 25H12V52H7ZM52 24H57V52H52Z'),('g','M9 25Q31 41 55 24V27Q31 45 9 28Z')],'falls':[('l','M4 54 9 27 20 8 34 13 50 5 60 30 57 56Z'),('b','M19 23Q36 18 49 22L42 34 47 53 14 58 25 47 28 32Z')],'cave':[('v','M3 56 10 23 27 8 47 15 59 36 61 55Z'),('w','M17 55 22 35 32 27 44 36 48 54Z')],'garden':[('l','M7 55Q3 28 23 40Q14 16 30 11Q42 21 34 37Q53 21 59 33Q55 55 34 54L29 60Z'),('v','M12 27Q5 16 15 15Q19 5 25 15Q34 17 26 25L20 30Z')],'tower':[('w','M14 57 22 24H41L49 57Z'),('b','M17 22 31 5 47 22 40 31H23Z'),('g','M6 54H56V60H6Z')],'lock':[('b','M18 27V20A14 14 0 1 1 46 20V27H39V20A7 7 0 1 0 25 20V27ZM10 25H54V57H10Z')]}
+for n,parts in icons.items():file(n,defs+''.join(path(d,'url(#'+c+')','#4e3742',1.6) for c,d in parts))
+font=TTFont('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf');gs=font.getGlyphSet();cm=font.getBestCmap()
+def word(t,y,size,fill,sw):
+ scale=size/font['head'].unitsPerEm;ns=[cm[ord(c)] for c in t];x=200-sum(gs[n].width for n in ns)*scale/2;out=''
+ for n in ns:
+  p=SVGPathPen(gs);gs[n].draw(p);out+=f'<path transform="translate({x} {y}) scale({scale} {-scale})" d="{p.getCommands()}" fill="{fill}" stroke="#442138" stroke-width="{sw/scale}" paint-order="stroke" stroke-linejoin="round"/>';x+=gs[n].width*scale
+ return out
+file('crest',defs+path('M196 85Q156 79 140 38Q174 44 189 69Q166 37 170 17Q191 36 199 64ZM204 85Q244 79 260 38Q226 44 211 69Q234 37 230 17Q209 36 201 64Z','url(#l)')+path('M200 3 228 50 200 84 172 50Z','url(#b)','#ffe395',4)+path('M200 9 190 50 200 75 205 49Z','#c5ffff')+path('M12 85Q200 54 388 85L365 129Q200 146 34 129Z','url(#w)','#ffd778',4)+path('M83 124Q200 142 318 124L298 158Q200 171 101 155Z','url(#v)')+word('RELIC ISLES',122,51,'#ffce59',6)+word('GEM QUEST',149,20,'#fff4db',2),'0 0 400 170')
