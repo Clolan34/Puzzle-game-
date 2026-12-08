@@ -1,0 +1,12 @@
+{
+  "campaignOpenings": 1000,
+  "campaignGuardianProofs": 20,
+  "guardianTrialProofs": 60,
+  "hintCandidatesValidated": 619,
+  "hintsChanged": 396,
+  "guardianTrialsWonUsingHintsOnly": 60,
+  "saveRoundTrip": true,
+  "firstRewardOnly": true,
+  "rankedHintsDisabled": true,
+  "bundleSyntax": true
+}
