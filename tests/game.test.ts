@@ -34,7 +34,9 @@ import {
   sum,
 } from "../src/state";
 import { generate, solve, modes, clues, week, day } from "../src/content";
-import proofs from "../docs/solutions.json";
+import legacyProofs from "../docs/solutions.json";
+import { adventureProofs } from "../src/adventure-content";
+const proofs = [...adventureProofs, ...legacyProofs.slice(50)];
 function flat() {
   const s = open({
     ...campaign[0],

@@ -1,6 +1,7 @@
 import {
   open,
   status,
+  validMissionState,
   boost,
   hints,
   powers,
@@ -11,6 +12,12 @@ import {
   type Step,
 } from "./engine";
 import levels from "../data/levels.json";
+import { adventureLevels } from "./adventure-content";
+import {
+  validTraining,
+  tacticalBonus,
+  type AdventureTraining,
+} from "./adventure-progress";
 import { day, hash } from "./content";
 import {
   abilityCooldownBonus,
@@ -19,7 +26,10 @@ import {
   validProgression,
   type Progression,
 } from "./progression";
-export const campaign = levels as Level[],
+export const campaign: Level[] = [
+    ...adventureLevels,
+    ...(levels as Level[]).slice(50),
+  ],
   key = "relic-isles-expedition-3";
 export const allies = [
   { n: "Fire Dragon", skill: "Flame burst", cost: 3, cool: 7, p: "flame" },
@@ -95,6 +105,7 @@ export type Save = {
   theme: string;
   active: Run | null;
   progression?: Progression;
+  adventureTraining?: AdventureTraining;
 };
 export const fresh = (): Save => ({
   version: 3,
@@ -134,6 +145,8 @@ export function valid(s: any): s is Save {
       !object(s) ||
       s.version !== 3 ||
       (s.progression !== undefined && !validProgression(s.progression)) ||
+      (s.adventureTraining !== undefined &&
+        !validTraining(s.adventureTraining)) ||
       !int(s.unlocked, 1000, 1) ||
       !int(s.lives, 5) ||
       !int(s.lifeAt, 1e14) ||
@@ -209,7 +222,7 @@ export function valid(s: any): s is Save {
       ) &&
       Array.isArray(l.goals) &&
       l.goals.length >= 1 &&
-      l.goals.length <= 4 &&
+      l.goals.length <= 6 &&
       l.goals.every(
         (g: any) =>
           Array.isArray(g) &&
@@ -225,6 +238,7 @@ export function valid(s: any): s is Save {
                 "relic",
                 "treasure",
                 "guardian",
+                "mission",
               ].includes(x.k) &&
               int(x.n, 1e7, 1) &&
               int(x.c, 5),
@@ -234,6 +248,7 @@ export function valid(s: any): s is Save {
       Array.isArray(r.progress) &&
       r.progress.length === (l.goals[r.stage]?.length ?? 0) &&
       r.progress.every((v: any, i: number) => int(v, l.goals[r.stage][i].n)) &&
+      validMissionState(l, r) &&
       r.b.length === n &&
       new Set(r.b.map((g: any) => g.id)).size === n &&
       r.b.every(
@@ -357,6 +372,24 @@ export function finish(s: Save, now = Date.now()) {
       1 +
       Number(r.moves >= r.l.moves * 0.18) +
       Number(r.moves >= r.l.moves * 0.38);
+  if (r.event === "Workshop playtest") {
+    s.active = null;
+    return {
+      coins: 0,
+      gems: 0,
+      chest: false,
+      stars,
+      score: r.score,
+      id,
+      event: r.event,
+      wave: r.wave,
+      remaining: r.moves,
+      tactic: false,
+      phoenix: false,
+    };
+  }
+  let tactic = false,
+    phoenix = false;
   let coins = 0,
     gems = 0,
     chest = false,
@@ -367,6 +400,20 @@ export function finish(s: Save, now = Date.now()) {
     s.stars[id] = Math.max(stars, old);
     coins = (old ? 0 : 25) + 10 * Math.max(0, stars - old);
     s.unlocked = Math.max(s.unlocked, Math.min(1000, id + 1));
+    if (tacticalBonus(r, s.adventureTraining))
+      once(s, "trail-tactic-" + id, () => {
+        tactic = true;
+        coins += 5;
+      });
+    if (id === 45 && r.l.mission)
+      once(s, "phoenix-rescue-45", () => {
+        phoenix = true;
+        coins += 20;
+      });
+    if (s.adventureTraining) {
+      delete s.adventureTraining.losses[id];
+      delete s.adventureTraining.active;
+    }
     if (id % 10 === 0)
       once(s, "chest-" + id, () => {
         chest = true;
@@ -402,6 +449,8 @@ export function finish(s: Save, now = Date.now()) {
     event: r.event,
     wave: r.wave,
     remaining: r.moves,
+    tactic,
+    phoenix,
   };
 }
 export function town(s: Save, w: number) {

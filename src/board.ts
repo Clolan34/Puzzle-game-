@@ -16,7 +16,8 @@ declare global {
     RELIC_ART?: Record<string, string>;
   }
 }
-export const asset = (n: string) => window.RELIC_ART?.[n] ?? "./art/" + n;
+export const asset = (n: string) =>
+  window.RELIC_ART?.[n] ?? new URL("./art/" + n, document.baseURI).href;
 
 const size = 72;
 const obstacle: Record<string, [string, number]> = {

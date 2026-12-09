@@ -8,6 +8,7 @@ import {
   hints,
   smartHints,
   guardianPhase,
+  missionView,
   elements,
   adjacent,
   status,
@@ -41,6 +42,7 @@ import {
   extend,
   refill,
   town,
+  sum as totalStars,
   build,
   sites,
   siteIcons,
@@ -72,6 +74,10 @@ import {
   french,
 } from "./ui";
 import { Network, NetworkFault } from "./network";
+import { adventureMission } from "./adventure-content";
+import { canAssist } from "./adventure-progress";
+import { mountWorkshop, mountMiniGames } from "./interactive-extras";
+import "./interactive-extras.css";
 import {
   announce,
   feedback,
@@ -137,6 +143,7 @@ let s = load(storage),
   carry = 0,
   result: ReturnType<typeof finish> = null,
   cloud: { revision: number; save: Save | null } | null = null,
+  assistedStart = false,
   verified = 0,
   verifiedKind: "tournament" | "friend" | "crew" = "tournament",
   crew: {
@@ -193,34 +200,74 @@ const head = (t: string, back = "home", sub = "Relic Isles") =>
   "</h1></div>" +
   wallet() +
   "</header>";
+const seededAdventure = (q: Level, e: string) =>
+  !e && q.id >= 1 && q.id <= 50 && campaign[q.id - 1]?.seed === q.seed;
+const missionNames = {
+  cage: "Rescue the creature",
+  tower: "Topple the tower",
+  fire: "Extinguish fire with Water",
+  ward: "Break the ward",
+  chain: "Break the chains",
+  plate: "Activate switches",
+  gate: "Open the gate",
+  vault: "Open treasure vaults",
+  crystal: "Break cursed crystals",
+  bridge: "Rebuild the bridge",
+  fountain: "Restore the fountain",
+};
+const missionMarks = {
+  cage: "♧",
+  tower: "♜",
+  fire: "♨",
+  ward: "⬡",
+  chain: "∞",
+  plate: "◉",
+  gate: "▥",
+  vault: "▣",
+  crystal: "◇",
+  bridge: "═",
+  fountain: "≈",
+};
 const goalName = (g: Goal) =>
-  g.k === "score"
-    ? "Score"
-    : g.k === "guardian"
-      ? guardians[world]
-      : g.k === "collect"
-        ? [
-            "Pink diamonds",
-            "Blue sapphires",
-            "Golden amber",
-            "Emerald leaves",
-            "Purple amethysts",
-            "Orange sunstones",
-          ][g.c]
-        : {
-            break: "Break obstacles",
-            relic: "Rescue relics",
-            ice: "Clear frozen tiles",
-            treasure: "Open treasure crates",
-          }[g.k];
-const goalIcon = (g: Goal) =>
-  ["guardian", "collect"].includes(g.k)
-    ? "gem" + g.c
+  g.k === "mission"
+    ? missionNames[g.target ?? "cage"]
     : g.k === "score"
-      ? "star"
-      : g.k === "ice"
-        ? "gem1"
-        : "chest";
+      ? "Score"
+      : g.k === "guardian"
+        ? guardians[world]
+        : g.k === "collect"
+          ? [
+              "Pink diamonds",
+              "Blue sapphires",
+              "Golden amber",
+              "Emerald leaves",
+              "Purple amethysts",
+              "Orange sunstones",
+            ][g.c]
+          : {
+              break: "Break obstacles",
+              relic: "Rescue relics",
+              ice: "Clear frozen tiles",
+              treasure: "Open treasure crates",
+            }[g.k];
+const goalIcon = (g: Goal) =>
+  g.k === "mission"
+    ? g.target === "fire"
+      ? "gem1"
+      : g.target === "tower"
+        ? "tower"
+        : g.target === "bridge"
+          ? "bridge"
+          : g.target === "fountain"
+            ? "falls"
+            : "chest"
+    : ["guardian", "collect"].includes(g.k)
+      ? "gem" + g.c
+      : g.k === "score"
+        ? "star"
+        : g.k === "ice"
+          ? "gem1"
+          : "chest";
 const btnTool = (p: Power, a: string) =>
   '<button class="tool ' +
   (pick === p || arm === p ? "chosen" : "") +
@@ -240,6 +287,7 @@ const btnTool = (p: Power, a: string) =>
   s.stock[p] +
   "</sup></button>";
 function prep(n: Level, e = "") {
+  assistedStart = false;
   l = n;
   ev = e;
   world = n.world;
@@ -332,15 +380,21 @@ function screen(name: string) {
   app.dataset.theme = s.theme;
   app.classList.toggle("reduced", qualityFor(s.prefs) === "reduced");
   document.documentElement.lang = s.prefs.lang;
+  const volcano =
+    ["pre", "game", "win", "fail"].includes(name) &&
+    !ev &&
+    l.id === 45 &&
+    !!l.mission;
+  const artWorld = volcano ? 18 : world;
   app.style.setProperty(
     "--scene",
     'url("' +
       asset(
-        (world &&
+        (artWorld &&
         ["pre", "game", "win", "fail", "levels", "restore", "story"].includes(
           name,
         )
-          ? "island" + world
+          ? "island" + artWorld
           : "lagoon") + ".webp",
       ) +
       '")',
@@ -467,21 +521,46 @@ function screen(name: string) {
         "</div></div>";
       break;
     }
-    case "pre":
+    case "pre": {
+      const story = seededAdventure(l, ev) ? adventureMission(l.id) : undefined;
+      const workshop = ev === "Workshop playtest";
+      const track = seededAdventure(l, ev);
+      const scoreTarget = l.goals.flat().find((g) => g.k === "score");
       h =
-        head(ev || "Level " + l.id, ev ? "modes" : "levels", w) +
+        head(
+          ev || "Level " + l.id,
+          workshop ? "workshop" : ev ? "modes" : "levels",
+          w,
+        ) +
         panel(
-          "Expedition goals",
-          stars(s.stars[l.id] ?? 0) +
+          story ? esc(story.title) : "Expedition goals",
+          (story
+            ? '<p class="mission-teach">' + esc(story.description) + "</p>"
+            : "") +
+            (workshop
+              ? '<p class="mission-teach">Practice only. No lives, boosters, coins or campaign progress are spent or earned.</p>'
+              : "") +
+            (workshop ? "" : stars(s.stars[l.id] ?? 0)) +
             '<div class="numbers"><span><b>' +
             l.moves +
             "</b>Moves</span><span><b>" +
-            (l.goals.flat().find((g) => g.k === "score")?.n ?? 1200) +
-            "</b>Score target</span></div>" +
+            (scoreTarget?.n ?? l.goals.length) +
+            (scoreTarget
+              ? "</b>Score target"
+              : "</b>" + (l.goals.length === 1 ? "Stage" : "Stages")) +
+            "</span></div>" +
             l.goals
               .map(
                 (gs, i) =>
-                  (l.goals.length > 1 ? tag("Stage " + (i + 1)) : "") +
+                  (l.goals.length > 1
+                    ? tag(
+                        "Stage " +
+                          (i + 1) +
+                          (story?.stageTitles?.[i]
+                            ? " · " + esc(story.stageTitles[i])
+                            : ""),
+                      )
+                    : "") +
                   gs
                     .map((g) => row(goalName(g), "", String(g.n), goalIcon(g)))
                     .join(""),
@@ -497,14 +576,45 @@ function screen(name: string) {
                   : l.terrain.length
                     ? "Terrain · " + l.terrain.map((t) => t[0]).join(", ")
                     : "Match three gems of the same shape.") +
-            '</p><h3>Select a booster</h3><div class="tools">' +
-            powers.map((k) => btnTool(k, "pick")).join("") +
-            "</div><small>" +
-            (pick ? names[pick] : "Optional") +
-            "</small>" +
+            "</p>" +
+            (workshop
+              ? ""
+              : '<div class="adventure-onboard"><label>Bring a companion<select id="take-companion">' +
+                allies
+                  .map(
+                    (a, i) =>
+                      '<option value="' +
+                      i +
+                      '" ' +
+                      (s.ally === i ? "selected " : "") +
+                      (totalStars(s) < a.cost ? "disabled" : "") +
+                      ">" +
+                      esc(a.n) +
+                      "</option>",
+                  )
+                  .join("") +
+                "</select></label>" +
+                (track && canAssist(l.id, s.adventureTraining)
+                  ? btn(
+                      "assisttoggle",
+                      assistedStart
+                        ? "Extra 3 moves selected"
+                        : "Try 3 free extra moves",
+                      "soft " + (assistedStart ? "chosen" : ""),
+                    )
+                  : "") +
+                '</div><h3>Select a booster</h3><div class="tools">' +
+                powers.map((k) => btnTool(k, "pick")).join("") +
+                "</div><small>" +
+                (pick ? names[pick] : "Optional") +
+                "</small>") +
+            (track
+              ? '<p class="mission-teach">Optional: finish with 3 moves left, without boosts or coaching, to earn a Trail Tactic bonus.</p>'
+              : "") +
             green("start", "Play"),
         );
       break;
+    }
     case "game":
       h =
         '<header class="gamebar">' +
@@ -512,10 +622,15 @@ function screen(name: string) {
         "<div>" +
         tag(w) +
         "<h2>" +
-        esc(ev || "Level " + l.id) +
+        esc(
+          ev ||
+            (l.mission
+              ? "Level " + l.id + " · " + l.mission.title
+              : "Level " + l.id),
+        ) +
         "</h2></div>" +
         btn("gsettings", "⚙", "round") +
-        '</header><div class="gamewrap"><div id="hud"></div><div id="board" role="application" tabindex="0" aria-label="Use arrow keys and Enter to select gems"><div id="combo"></div></div><div id="inventory"></div><div id="info" aria-live="polite"></div></div>';
+        '</header><div class="gamewrap"><div id="hud"></div><div id="board" role="application" tabindex="0" aria-label="Use arrow keys and Enter to select gems"><div id="combo"></div><div id="mission-layer" class="mission-layer" aria-hidden="true"></div></div><div id="inventory"></div><div id="info" aria-live="polite"></div></div>';
       break;
     case "pause":
       h =
@@ -543,7 +658,10 @@ function screen(name: string) {
     case "win":
       if (result)
         h =
-          head("Expedition complete", ev ? "modes" : "levels") +
+          head(
+            "Expedition complete",
+            ev === "Workshop playtest" ? "workshop" : ev ? "modes" : "levels",
+          ) +
           panel(
             "Level complete!",
             '<div class="bigstars">' +
@@ -563,6 +681,12 @@ function screen(name: string) {
               "</p>" +
               (result.chest
                 ? "<p>Milestone chest · mystery booster earned</p>"
+                : "") +
+              (result.tactic
+                ? "<p>Trail Tactic completed · 5 bonus coins</p>"
+                : "") +
+              (result.phoenix
+                ? "<p>Phoenix rescued · 20 bonus coins</p>"
                 : "") +
               green(
                 "next",
@@ -607,6 +731,20 @@ function screen(name: string) {
               btn("quit", "Return to map", "soft wide"),
           );
       break;
+    case "minigames":
+      h =
+        head("Trail challenges", "camp") +
+        panel("Off the beaten path", '<div id="mini-host"></div>');
+      break;
+    case "workshop":
+      h =
+        head("Level workshop", "camp") +
+        panel(
+          "Offline designer",
+          "<p>Build a puzzle, validate it, then play it without spending lives or earning campaign rewards.</p>" +
+            '<div id="workshop-host"></div>',
+        );
+      break;
     case "camp":
       h =
         head("Explorer camp") +
@@ -626,6 +764,18 @@ function screen(name: string) {
               "temple",
             ],
             ["allies", "Companions", allies[s.ally].n, "garden"],
+            [
+              "minigames",
+              "Trail mini-games",
+              "Memory, locks and light puzzles",
+              "compass",
+            ],
+            [
+              "workshop",
+              "Level workshop",
+              "Create, validate and playtest a custom puzzle",
+              "temple",
+            ],
             [
               "relicvault",
               "Relic vault & workshop",
@@ -1487,6 +1637,34 @@ function screen(name: string) {
       world = +(e.target as HTMLSelectElement).value;
       screen("restore");
     };
+  if (name === "minigames")
+    mountMiniGames($("#mini-host"), {
+      seed: (hash(day()) % 90000) + 1,
+      reduced: qualityFor(s.prefs) === "reduced",
+    });
+  if (name === "workshop")
+    mountWorkshop($("#workshop-host"), {
+      reduced: qualityFor(s.prefs) === "reduced",
+      onPlay(level) {
+        if (s.active) {
+          tell("Finish or abandon the current attempt first.");
+          return;
+        }
+        wave = 1;
+        prep(level, "Workshop playtest");
+      },
+    });
+  if (name === "pre") {
+    const companion = $("#take-companion") as HTMLSelectElement | null;
+    if (companion)
+      companion.onchange = () => {
+        const id = Number(companion.value);
+        if (allies[id] && totalStars(s) >= allies[id].cost) {
+          s.ally = id;
+          write();
+        }
+      };
+  }
   if (name === "game") launch();
   transition(app, name, lastScreen, s.prefs);
   const motion = {
@@ -1593,10 +1771,56 @@ function resume() {
   if (status(r) !== "playing") end();
   else screen("game");
 }
+function chargeFor(r: NonNullable<Save["active"]>) {
+  const active = s.adventureTraining?.active;
+  return !r.event &&
+    !r.ticket &&
+    r.l.mission &&
+    active?.id === r.l.id &&
+    typeof active.charge === "number"
+    ? active.charge
+    : null;
+}
+function missionOverlay(r: NonNullable<Save["active"]>) {
+  const host = $("#mission-layer");
+  if (!host) return;
+  const run = missionView(r);
+  if (!run) {
+    host.replaceChildren();
+    return;
+  }
+  for (const mark of run.markers) {
+    let tile = host.querySelector<HTMLElement>('[data-cell="' + mark.i + '"]');
+    if (!tile) {
+      tile = document.createElement("span");
+      tile.className = "mission-cell";
+      tile.dataset.cell = String(mark.i);
+      tile.style.left = ((mark.i % r.l.w) * 100) / r.l.w + "%";
+      tile.style.top = (Math.floor(mark.i / r.l.w) * 100) / r.l.h + "%";
+      tile.style.width = 100 / r.l.w + "%";
+      tile.style.height = 100 / r.l.h + "%";
+      const badge = document.createElement("span");
+      badge.className = "mission-badge";
+      tile.append(badge);
+      host.append(tile);
+    }
+    tile.dataset.kind = mark.kind;
+    tile.dataset.locked = String(mark.locked);
+    tile.dataset.cleared = String(mark.hp === 0 && !mark.locked);
+    tile.title = mark.description;
+    tile.firstElementChild!.textContent =
+      (mark.locked ? "⊘" : missionMarks[mark.kind]) +
+      (mark.hp > 1 ? " " + mark.hp : "");
+  }
+}
 function hud() {
   const r = s.active;
   if (!r || !$("#hud")) return;
-  const phase = guardianPhase(r);
+  const phase = guardianPhase(r),
+    mission = missionView(r);
+  const missionMeta =
+    !r.event && r.l.mission ? adventureMission(r.l.id) : undefined;
+  missionOverlay(r);
   const a = allies[s.ally],
     goals = l.goals[r.stage] ?? [];
   $("#hud").innerHTML =
@@ -1621,7 +1845,19 @@ function hud() {
     "</section></div><div><small>Score</small><b>" +
     r.score.toLocaleString() +
     "</b></div></div>" +
-    meter(r.score, l.goals.flat().find((g) => g.k === "score")?.n ?? 1200) +
+    (mission
+      ? '<div class="mission-stage" aria-label="Mission stage">' +
+        esc(
+          (mission.total > 1
+            ? "Stage " + mission.stage + " / " + mission.total + " · "
+            : "") +
+            (missionMeta?.stageTitles?.[mission.stage - 1] ?? mission.title),
+        ) +
+        "</div>"
+      : meter(
+          r.score,
+          l.goals.flat().find((g) => g.k === "score")?.n ?? 1200,
+        )) +
     (phase
       ? '<section class="guardian-panel" aria-label="Guardian phase"><div><small>GUARDIAN ' +
         phase.phase +
@@ -1641,19 +1877,29 @@ function hud() {
   const priorFocus = inventory.contains(document.activeElement)
     ? (document.activeElement as HTMLElement).dataset.a
     : null;
-  const controls = r.ticket
-    ? "<small>Ranked puzzle · standard swaps only</small>"
-    : '<div class="tools">' +
-      powers.map((k) => btnTool(k, "use")).join("") +
-      '</div><div class="assist">' +
-      btn(
-        "ally",
-        pic("ally" + s.ally) + " " + a.skill + (r.cool ? " · " + r.cool : ""),
-        "allybutton " + (arm === "ally" ? "chosen" : ""),
-        r.cool > 0,
-      ) +
-      btn("hint", "Hint", "soft") +
-      "</div>";
+  const charge = chargeFor(r);
+  const controls =
+    r.ticket || r.event === "Workshop playtest"
+      ? r.ticket
+        ? "<small>Ranked puzzle · standard swaps only</small>"
+        : "<small>Workshop playtest · no rewards or boosters</small>" +
+          btn("hint", "Hint", "soft")
+      : '<div class="tools">' +
+        powers.map((k) => btnTool(k, "use")).join("") +
+        '</div><div class="assist">' +
+        btn(
+          "ally",
+          pic("ally" + s.ally) +
+            " " +
+            a.skill +
+            (r.cool ? " · " + r.cool : "") +
+            (charge !== null && charge < 3 ? " · " + charge + "/3" : ""),
+
+          "allybutton " + (arm === "ally" ? "chosen" : ""),
+          r.cool > 0 || (charge !== null && charge < 3),
+        ) +
+        btn("hint", "Hint", "soft") +
+        "</div>";
   if (inventory.dataset.rendered !== controls) {
     inventory.innerHTML = controls;
     inventory.dataset.rendered = controls;
@@ -1672,15 +1918,22 @@ function hud() {
         "s"
       : ["Endless", "Survival"].includes(ev)
         ? "Wave " + wave
-        : l.id === 1 && !r.turn
-          ? "Swap the top sapphire with the diamond below."
-          : phase
-            ? phase.hazard +
-              " in " +
-              phase.nextHazardIn +
-              (phase.nextHazardIn === 1 ? " turn" : " turns") +
-              ". Match Ice to suppress."
-            : "Match three gems of the same shape.";
+        : mission?.hazard
+          ? mission.hazard.label +
+            " in " +
+            mission.hazard.inTurns +
+            (mission.hazard.inTurns === 1 ? " turn" : " turns")
+          : mission?.hint && !r.turn
+            ? mission.hint
+            : l.id === 1 && !r.turn
+              ? "Swap the top sapphire with the diamond below."
+              : phase
+                ? phase.hazard +
+                  " in " +
+                  phase.nextHazardIn +
+                  (phase.nextHazardIn === 1 ? " turn" : " turns") +
+                  ". Match Ice to suppress."
+                : "Match three gems of the same shape.";
   localize();
 }
 function hint(n = 1) {
@@ -1820,7 +2073,11 @@ async function act(a: number, b: number, k?: Power | "ally") {
     !scene ||
     busy ||
     timedOut() ||
-    (k && (r.ticket || (k !== "ally" && !s.stock[k])))
+    (k === "ally" && (chargeFor(r) ?? 3) < 3) ||
+    (k &&
+      (r.ticket ||
+        r.event === "Workshop playtest" ||
+        (k !== "ally" && !s.stock[k])))
   )
     return;
   busy = true;
@@ -1838,7 +2095,15 @@ async function act(a: number, b: number, k?: Power | "ally") {
   arm = null;
   if (ok) {
     if (k && k !== "ally") s.stock[k]--;
-    else if (!k) s.stats.turns++;
+    else if (!k && r.event !== "Workshop playtest") s.stats.turns++;
+    if (!r.event && s.adventureTraining?.active?.id === r.l.id) {
+      const active = s.adventureTraining.active;
+      if (k) active.used = true;
+      if (chargeFor(r) !== null) {
+        if (k === "ally") active.charge = 0;
+        else if (!k) active.charge = Math.min(3, (active.charge ?? 0) + 1);
+      }
+    }
     write();
     sound.play(k ?? "swap");
     feedback(
@@ -1895,6 +2160,24 @@ async function act(a: number, b: number, k?: Power | "ally") {
       k === "ally" ? allies[s.ally].p : k,
     );
     if (board?.scene !== scene) return;
+    if (r.l.mission) {
+      const event = frames.find((f) => f.missionCue)?.missionCue;
+      if (event?.kind === "rescued")
+        guardianCue(app, "ward", "Creature freed!", s.prefs);
+      else if (event?.kind === "opened")
+        guardianCue(app, "ward", "Passage opened", s.prefs);
+      else if (event?.kind === "embers" || event?.kind === "conveyor")
+        guardianCue(
+          app,
+          "strike",
+          event.kind === "embers" ? "Ember surge" : "Conveyor advanced",
+          s.prefs,
+        );
+      else if (r.stage !== phaseBefore && status(r) === "playing") {
+        const title = adventureMission(r.l.id)?.stageTitles?.[r.stage];
+        if (title) guardianCue(app, "ward", title, s.prefs);
+      }
+    }
     if (k === "ally" && allies[s.ally].p === "hint")
       scene.mark(
         hints(r)
@@ -2125,6 +2408,12 @@ app.addEventListener("click", (e) => {
       pick = pick === v ? null : (v as Power);
       screen("pre");
       break;
+    case "assisttoggle":
+      if (seededAdventure(l, ev) && canAssist(l.id, s.adventureTraining)) {
+        assistedStart = !assistedStart;
+        screen("pre");
+      }
+      break;
     case "start":
       if (s.active) {
         tell("Resume or abandon your current puzzle first.");
@@ -2138,15 +2427,29 @@ app.addEventListener("click", (e) => {
       }
       {
         const r = s.active!;
+        if (seededAdventure(l, ev)) {
+          s.adventureTraining ??= { losses: {} };
+          const assisted =
+            assistedStart && canAssist(l.id, s.adventureTraining);
+          if (assisted) r.moves += 3;
+          s.adventureTraining.active = {
+            id: l.id,
+            used: false,
+            assisted,
+            ...(l.mission ? { charge: 0 } : {}),
+          };
+        }
         r.wave = wave;
         if (ev === "Timed") r.deadline = Date.now() + 75000;
         if (ev === "Survival" && wave > 1)
           r.moves = Math.max(1, Math.min(l.moves, carry + 3));
         arm = null;
-        if (pick && s.stock[pick]) {
+        if (ev !== "Workshop playtest" && pick && s.stock[pick]) {
           if (pick === "moves" || pick === "shuffle") {
             boost(r, pick, 0);
             s.stock[pick]--;
+            if (s.adventureTraining?.active?.id === l.id && !ev)
+              s.adventureTraining.active.used = true;
           } else arm = pick;
         }
         pick = null;
@@ -2182,16 +2485,40 @@ app.addEventListener("click", (e) => {
     case "retry":
       {
         const ranked = !!s.active?.ticket;
+        if (
+          s.active &&
+          seededAdventure(s.active.l, s.active.event) &&
+          status(s.active) === "lost"
+        ) {
+          s.adventureTraining ??= { losses: {} };
+          const id = s.active.l.id;
+          s.adventureTraining.losses[id] = Math.min(
+            99,
+            (s.adventureTraining.losses[id] ?? 0) + 1,
+          );
+        }
         abandon(s);
+        if (s.adventureTraining) delete s.adventureTraining.active;
         write();
         if (a === "retry") {
           wave = 1;
           prep(l, ev);
-        } else screen(ranked ? "online" : ev ? "modes" : "levels");
+        } else
+          screen(
+            ranked
+              ? "online"
+              : ev === "Workshop playtest"
+                ? "workshop"
+                : ev
+                  ? "modes"
+                  : "levels",
+          );
       }
       break;
     case "extra":
       if (extend(s)) {
+        if (s.adventureTraining?.active)
+          s.adventureTraining.active.assisted = true;
         write();
         resume();
       }
@@ -2208,7 +2535,8 @@ app.addEventListener("click", (e) => {
           ),
           ev,
         );
-      } else if (ev) screen("modes");
+      } else if (ev === "Workshop playtest") screen("workshop");
+      else if (ev) screen("modes");
       else if (l.id === 1000) screen("atlas");
       else prep(campaign[l.id]);
       break;
@@ -2446,6 +2774,8 @@ app.addEventListener("click", (e) => {
           "deleteonline",
           "crew",
           "crewLeavePrompt",
+          "workshop",
+          "minigames",
         ].includes(a)
       )
         screen(a);

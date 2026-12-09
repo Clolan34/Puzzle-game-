@@ -23,10 +23,64 @@ export type Terrain = (typeof terrains)[number];
 export type Special = "" | "row" | "column" | "burst" | "prism";
 export type Gem = { id: number; c: number; sp: Special };
 export type Cover = { k: Terrain; hp: number } | null;
+export const missionKinds = [
+  "cage",
+  "tower",
+  "fire",
+  "ward",
+  "chain",
+  "plate",
+  "gate",
+  "vault",
+  "crystal",
+  "bridge",
+  "fountain",
+] as const;
+export type MissionKind = (typeof missionKinds)[number];
+export type MissionTarget = {
+  i: number;
+  kind: MissionKind;
+  hp: number;
+  color?: number;
+  stage?: number;
+};
+export type Mission = {
+  title: string;
+  hint?: string;
+  targets: MissionTarget[];
+  hazard?: {
+    kind: "conveyor" | "embers";
+    every: number;
+    row?: number;
+    stage?: number;
+  };
+  elemental?: boolean;
+};
+export type MissionMarker = {
+  i: number;
+  kind: MissionKind;
+  hp: number;
+  max: number;
+  locked: boolean;
+  description: string;
+};
+export type MissionCue = {
+  kind: "opened" | "lit" | "rescued" | "completed" | "conveyor" | "embers";
+  cells: number[];
+};
 export type Goal = {
-  k: "score" | "collect" | "break" | "relic" | "ice" | "treasure" | "guardian";
+  k:
+    | "score"
+    | "collect"
+    | "break"
+    | "relic"
+    | "ice"
+    | "treasure"
+    | "guardian"
+    | "mission";
   n: number;
   c: number;
+  target?: MissionKind;
 };
 export type Level = {
   id: number;
@@ -38,7 +92,9 @@ export type Level = {
   goals: Goal[][];
   terrain: [Terrain, number][];
   layout?: number[];
+  tileLayout?: (Terrain | null)[];
   rules?: "guardian-v3" | "boss-rush-v3";
+  mission?: Mission;
 };
 export type Run = {
   l: Level;
@@ -59,6 +115,7 @@ export type Run = {
   extra: boolean;
   ticket: string;
   log: number[][];
+  mission?: { hp: number[] };
 };
 export type Step = {
   phase: "swap" | "clear" | "fall" | "shuffle";
@@ -68,6 +125,8 @@ export type Step = {
   combo: number;
   effect?: ElementName;
   hazard?: "lava" | "rotation";
+  mission?: MissionMarker[];
+  missionCue?: MissionCue;
 };
 export const elements = [
   {
@@ -106,6 +165,176 @@ export const elements = [
 export type ElementName = (typeof elements)[number]["name"];
 const v3 = (s: Run) =>
   (s.l.rules === "guardian-v3" || s.l.rules === "boss-rush-v3") && !s.ticket;
+const missionOn = (s: Run) => !s.ticket && !!s.l.mission && !!s.mission;
+const missionActive = (s: Run, m: MissionTarget) =>
+  s.stage >= (m.stage ?? (m.kind === "gate" ? 1 : 0));
+const gateAt = (s: Run, i: number) =>
+  missionOn(s) &&
+  s.l.mission!.targets.some(
+    (m, j) => m.kind === "gate" && m.i === i && s.mission!.hp[j] > 0,
+  );
+export const missionDescriptions: Record<MissionKind, string> = {
+  cage: "Cage · match next to it to free the creature",
+  tower: "Tower · hit it with nearby matches",
+  fire: "Fire · match blue Water gems here or alongside it",
+  ward: "Ward · break its shield with nearby matches",
+  chain: "Chains · smash them with nearby matches",
+  plate: "Rune plate · match directly on the marked cell",
+  gate: "Sealed gate · opens when the required stage begins",
+  vault: "Hidden vault · strike it with nearby matches",
+  crystal: "Cursed crystal · crack it with nearby matches",
+  bridge: "Bridge · nearby matches repair its structure",
+  fountain: "Fountain · use the marked gem color nearby to refill it",
+};
+function missionMarkers(s: Run): MissionMarker[] {
+  if (!missionOn(s)) return [];
+  return s.l.mission!.targets.flatMap((m, j) => {
+    const hp = s.mission!.hp[j];
+    if (hp <= 0) return [];
+    const color =
+      m.color === undefined
+        ? ""
+        : ([
+            " · pink",
+            " · blue",
+            " · yellow",
+            " · green",
+            " · purple",
+            " · orange",
+          ][m.color] ?? "");
+    return [
+      {
+        i: m.i,
+        kind: m.kind,
+        hp,
+        max: m.hp,
+        locked: m.kind === "gate" || !missionActive(s, m),
+        description: missionDescriptions[m.kind] + color,
+      },
+    ];
+  });
+}
+export function missionView(s: Run) {
+  if (!missionOn(s)) return null;
+  const m = s.l.mission!,
+    current =
+      m.hazard &&
+      s.stage >= (m.hazard.stage ?? 0) &&
+      (m.hazard.kind !== "embers" ||
+        s.mission!.hp.some((hp, i) => hp > 0 && m.targets[i].kind === "fire"))
+        ? m.hazard
+        : null;
+  return {
+    title: m.title,
+    hint: m.hint,
+    stage: s.stage + 1,
+    total: s.l.goals.length,
+    markers: missionMarkers(s),
+    hazard: current
+      ? {
+          kind: current.kind,
+          label:
+            current.kind === "conveyor" ? "Conveyor shift" : "Dragon embers",
+          inTurns: current.every - (s.turn % current.every),
+          row: current.row,
+        }
+      : null,
+  };
+}
+export function validMissionState(l: Level, r: Run) {
+  const n = l.w * l.h;
+  const int = (x: unknown, min: number, max: number): x is number =>
+    typeof x === "number" && Number.isInteger(x) && x >= min && x <= max;
+  if (
+    l.tileLayout !== undefined &&
+    (r.ticket ||
+      !Array.isArray(l.tileLayout) ||
+      l.tileLayout.length !== n ||
+      !l.tileLayout.every((k) => k === null || terrains.includes(k)))
+  )
+    return false;
+  if (l.mission === undefined)
+    return (
+      r.mission === undefined &&
+      !l.goals.some((g) => g.some((x) => x.k === "mission"))
+    );
+  const m = l.mission;
+  if (
+    !m ||
+    typeof m !== "object" ||
+    r.ticket ||
+    typeof m.title !== "string" ||
+    m.title.length < 1 ||
+    m.title.length > 90 ||
+    (m.hint !== undefined &&
+      (typeof m.hint !== "string" || m.hint.length > 300)) ||
+    (m.elemental !== undefined && typeof m.elemental !== "boolean") ||
+    !Array.isArray(m.targets) ||
+    m.targets.length < 1 ||
+    m.targets.length > Math.min(44, n) ||
+    !r.mission ||
+    !Array.isArray(r.mission.hp) ||
+    r.mission.hp.length !== m.targets.length
+  )
+    return false;
+  const used = new Set<number>();
+  for (const [j, t] of m.targets.entries()) {
+    if (
+      !t ||
+      typeof t !== "object" ||
+      !int(t.i, 0, n - 1) ||
+      used.has(t.i) ||
+      !missionKinds.includes(t.kind) ||
+      !int(t.hp, 1, 6) ||
+      (t.color !== undefined && !int(t.color, 0, 5)) ||
+      (t.stage !== undefined && !int(t.stage, 0, l.goals.length - 1)) ||
+      (t.kind === "gate" && !int(t.stage ?? 1, 0, l.goals.length - 1)) ||
+      !int(r.mission.hp[j], 0, t.hp)
+    )
+      return false;
+    if (
+      t.kind === "gate" &&
+      r.mission.hp[j] !== (r.stage >= (t.stage ?? 1) ? 0 : t.hp)
+    )
+      return false;
+    if (
+      t.kind !== "gate" &&
+      r.stage < (t.stage ?? 0) &&
+      r.mission.hp[j] !== t.hp
+    )
+      return false;
+    used.add(t.i);
+  }
+  if (m.hazard !== undefined) {
+    const h = m.hazard;
+    if (
+      !h ||
+      !["conveyor", "embers"].includes(h.kind) ||
+      !int(h.every, 2, 12) ||
+      (h.row !== undefined && !int(h.row, 0, l.h - 1)) ||
+      (h.kind === "conveyor" && !int(h.row, 0, l.h - 1)) ||
+      (h.stage !== undefined && !int(h.stage, 0, l.goals.length - 1))
+    )
+      return false;
+  }
+  return l.goals.every((goals, stage) =>
+    goals.every(
+      (g) =>
+        g.k !== "mission" ||
+        (g.target !== undefined &&
+          missionKinds.includes(g.target) &&
+          int(
+            g.n,
+            1,
+            m.targets.filter(
+              (t) =>
+                t.kind === g.target &&
+                (t.stage ?? (t.kind === "gate" ? 1 : 0)) <= stage,
+            ).length,
+          )),
+    ),
+  );
+}
 const wardHazard = (phase: number) => phase % 2 === 0;
 const rushPhases = ["Stone Guardian", "Crystal Serpent", "Storm Warden"];
 export function guardianPhase(s: Run) {
@@ -162,6 +391,48 @@ export function adjacent(s: Run, a: number, b: number) {
 }
 const neighbors = (s: Run, i: number) =>
   [i - 1, i + 1, i - s.l.w, i + s.l.w].filter((j) => adjacent(s, i, j));
+function targetHit(s: Run, m: MissionTarget, hit: Set<number>) {
+  if (m.kind === "gate") return false;
+  const color = m.kind === "fire" ? 1 : m.color;
+  const ok = (i: number) =>
+    hit.has(i) && (color === undefined || s.b[i].c === color);
+  return ok(m.i) || (m.kind !== "plate" && neighbors(s, m.i).some(ok));
+}
+function openedGates(s: Run) {
+  const open: number[] = [];
+  if (missionOn(s))
+    s.l.mission!.targets.forEach((m, i) => {
+      if (m.kind === "gate" && s.mission!.hp[i] > 0 && missionActive(s, m)) {
+        s.mission!.hp[i] = 0;
+        open.push(m.i);
+      }
+    });
+  return open;
+}
+function missionAmount(s: Run, kind: MissionKind | undefined) {
+  if (!missionOn(s)) return 0;
+  return s.l.mission!.targets.reduce(
+    (n, m, i) => n + Number(m.kind === kind && s.mission!.hp[i] === 0),
+    0,
+  );
+}
+function updateMissionStage(s: Run) {
+  const opened: number[] = [];
+  if (!missionOn(s)) return opened;
+  while (s.stage < s.l.goals.length) {
+    const gs = s.l.goals[s.stage];
+    s.progress = gs.map((g, i) =>
+      g.k === "mission"
+        ? Math.min(g.n, missionAmount(s, g.target))
+        : s.progress[i],
+    );
+    if (!gs.every((g, i) => s.progress[i] >= g.n)) break;
+    s.stage++;
+    s.progress = s.l.goals[s.stage]?.map(() => 0) ?? [];
+    opened.push(...openedGates(s));
+  }
+  return opened;
+}
 const flip = (s: Run, a: number, b: number) => {
   [s.b[a], s.b[b]] = [s.b[b], s.b[a]];
 };
@@ -170,8 +441,14 @@ export function lines(s: Run) {
   const scan = (i: number, d: number, n: number, axis: "row" | "column") => {
     let first = 0;
     for (let j = 1; j <= n; j++) {
-      if (j < n && s.b[i + j * d].c === s.b[i + first * d].c) continue;
-      if (j - first >= 3)
+      if (
+        j < n &&
+        !gateAt(s, i + j * d) &&
+        !gateAt(s, i + first * d) &&
+        s.b[i + j * d].c === s.b[i + first * d].c
+      )
+        continue;
+      if (j - first >= 3 && !gateAt(s, i + first * d))
         out.push({
           cells: Array.from(
             { length: j - first },
@@ -231,6 +508,7 @@ function lineLen(s: Run, i: number, dx: number, dy: number) {
         x >= s.l.w ||
         y < 0 ||
         y >= s.l.h ||
+        gateAt(s, y * s.l.w + x) ||
         s.b[y * s.l.w + x].c !== s.b[i].c
       )
         break;
@@ -242,6 +520,8 @@ function lineLen(s: Run, i: number, dx: number, dy: number) {
 export function weight(s: Run, a: number, b: number) {
   if (
     !adjacent(s, a, b) ||
+    gateAt(s, a) ||
+    gateAt(s, b) ||
     [a, b].some((i) =>
       ["chain", "ice", "stone", "statue", "crystal"].includes(
         s.tiles[i]?.k ?? "",
@@ -254,6 +534,7 @@ export function weight(s: Run, a: number, b: number) {
   if (x.sp === "prism" || y.sp === "prism" || (x.sp && y.sp)) return 50;
   flip(s, a, b);
   let v = 0;
+  const missionMatched = missionOn(s) ? new Set<number>() : null;
   for (const i of [a, b]) {
     const n = Math.max(lineLen(s, i, 1, 0), lineLen(s, i, 0, 1));
     if (n >= 3)
@@ -265,6 +546,47 @@ export function weight(s: Run, a: number, b: number) {
           ? 6
           : 0) +
         (s.tiles[i] ? 4 : 0);
+    if (n >= 3 && missionMatched) {
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ])
+        if (lineLen(s, i, dx, dy) >= 3) {
+          missionMatched.add(i);
+          for (const d of [-1, 1]) {
+            let [x, y] = xy(s, i);
+            while (true) {
+              x += dx * d;
+              y += dy * d;
+              const j = y * s.l.w + x;
+              if (
+                x < 0 ||
+                x >= s.l.w ||
+                y < 0 ||
+                y >= s.l.h ||
+                gateAt(s, j) ||
+                s.b[j].c !== s.b[i].c
+              )
+                break;
+              missionMatched.add(j);
+            }
+          }
+        }
+    }
+  }
+  if (missionMatched?.size) {
+    const targets =
+      s.l.goals[s.stage]
+        ?.filter((g) => g.k === "mission")
+        .map((g) => g.target) ?? [];
+    s.l.mission!.targets.forEach((m, j) => {
+      if (
+        s.mission!.hp[j] > 0 &&
+        missionActive(s, m) &&
+        targetHit(s, m, missionMatched)
+      )
+        v += targets.includes(m.kind) ? 25 : 5;
+    });
   }
   flip(s, a, b);
   return v;
@@ -344,12 +666,27 @@ export function open(l: Level, event = ""): Run {
     ticket: "",
     log: [],
   };
+  if (l.mission)
+    s.mission = {
+      hp: l.mission.targets.map((m) =>
+        m.kind === "gate" && (m.stage ?? 1) <= 0 ? 0 : m.hp,
+      ),
+    };
   const pos = s.tiles.map((_, i) => i);
-  for (const [k, n] of l.terrain)
-    for (let j = 0; j < n && pos.length; j++) {
-      const [i] = pos.splice(rnd(s, pos.length), 1);
-      s.tiles[i] = { k, hp: health[k] };
-    }
+  if (
+    l.tileLayout?.length === s.tiles.length &&
+    l.tileLayout.every((k) => k === null || terrains.includes(k))
+  ) {
+    s.tiles = l.tileLayout.map((k) =>
+      k !== null ? { k, hp: health[k] } : null,
+    );
+  } else
+    for (const [k, n] of l.terrain)
+      for (let j = 0; j < n && pos.length; j++) {
+        const [i] = pos.splice(rnd(s, pos.length), 1);
+        s.tiles[i] = { k, hp: health[k] };
+      }
+  updateMissionStage(s);
   fill(s);
   if (
     l.layout?.length === s.b.length &&
@@ -373,7 +710,7 @@ function snap(
   phase: Step["phase"],
   cells: number[] = [],
   combo = 0,
-  feedback: Pick<Step, "effect" | "hazard"> = {},
+  feedback: Pick<Step, "effect" | "hazard" | "missionCue"> = {},
 ) {
   if (f)
     f.push({
@@ -382,17 +719,24 @@ function snap(
       tiles: s.tiles.map((x) => x && { ...x }),
       cells,
       combo,
+      ...(missionOn(s) ? { mission: missionMarkers(s) } : {}),
       ...feedback,
     });
 }
 export function shuffle(s: Run) {
-  const sp = s.b.filter((g) => g.sp).map((g) => g.sp);
+  const cells = s.b.flatMap((_, i) => (gateAt(s, i) ? [] : [i]));
+  const sp = cells.flatMap((i) => (s.b[i].sp ? [s.b[i].sp] : []));
   for (let k = 0; k < 60; k++) {
-    for (let i = s.b.length - 1; i > 0; i--) flip(s, i, rnd(s, i + 1));
+    for (let i = cells.length - 1; i > 0; i--)
+      flip(s, cells[i], cells[rnd(s, i + 1)]);
     if (!lines(s).length && hints(s).length) return;
   }
+  const locked = s.b.flatMap((g, i) => (gateAt(s, i) ? [{ g, i }] : []));
   fill(s);
-  sp.forEach((v, i) => (s.b[i].sp = v));
+  locked.forEach(({ g, i }) => {
+    s.b[i] = g;
+  });
+  sp.forEach((v, i) => (s.b[cells[i]].sp = v));
 }
 function area(s: Run, i: number, mode: string, c = s.b[i].c) {
   const [x, y] = xy(s, i);
@@ -424,7 +768,7 @@ function clear(
   color?: number,
   element?: { i: number; name: ElementName },
 ) {
-  const hit = new Set(ids);
+  const hit = new Set(ids.filter((i) => !gateAt(s, i)));
   const addedDamage = new Map<number, number>();
   if (element) {
     const { i, name } = element;
@@ -436,7 +780,10 @@ function clear(
     const covers = s.tiles.flatMap((t, j) =>
       t ? [{ t, j, distance: dist(j) }] : [],
     );
-    if (name === "Water") area(s, i, "row").forEach((j) => hit.add(j));
+    if (name === "Water")
+      area(s, i, "row").forEach((j) => {
+        if (!gateAt(s, j)) hit.add(j);
+      });
     else if (name === "Lightning") {
       const strikes = covers.length
         ? covers
@@ -446,7 +793,10 @@ function clear(
             .map((_, j) => j)
             .filter((j) => !hit.has(j))
             .sort((a, b) => dist(b) - dist(a) || a - b);
-      strikes.slice(0, 3).forEach((j) => hit.add(j));
+      strikes
+        .filter((j) => !gateAt(s, j))
+        .slice(0, 3)
+        .forEach((j) => hit.add(j));
     } else if (name === "Fire") {
       for (const j of hit) {
         for (const k of [j, ...neighbors(s, j)]) {
@@ -474,18 +824,21 @@ function clear(
   }
   for (const i of hit) {
     const g = s.b[i];
-    if (g.sp) area(s, i, g.sp, color ?? g.c).forEach((j) => hit.add(j));
+    if (g.sp)
+      area(s, i, g.sp, color ?? g.c).forEach((j) => {
+        if (!gateAt(s, j)) hit.add(j);
+      });
   }
   const damaged = new Set(hit);
   hit.forEach((i) =>
     neighbors(s, i).forEach((j) => {
-      if (s.tiles[j]?.k !== "ice") damaged.add(j);
+      if (s.tiles[j]?.k !== "ice" && !gateAt(s, j)) damaged.add(j);
     }),
   );
   const broken: Terrain[] = [];
   for (const i of new Set([...damaged, ...addedDamage.keys()])) {
     const t = s.tiles[i];
-    if (t) {
+    if (t && !gateAt(s, i)) {
       t.hp -= Number(damaged.has(i)) + (addedDamage.get(i) ?? 0);
       if (t.hp <= 0) {
         broken.push(t.k);
@@ -494,6 +847,14 @@ function clear(
     }
   }
   const colors = [0, 0, 0, 0, 0, 0];
+  const cleared: { i: number; kind: MissionKind }[] = [];
+  if (missionOn(s))
+    s.l.mission!.targets.forEach((m, i) => {
+      if (s.mission!.hp[i] > 0 && missionActive(s, m) && targetHit(s, m, hit)) {
+        s.mission!.hp[i]--;
+        if (s.mission!.hp[i] === 0) cleared.push(m);
+      }
+    });
   hit.forEach((i) => colors[s.b[i].c]++);
   const points = hit.size * 50 * Math.min(12, combo);
   s.score += points;
@@ -515,22 +876,53 @@ function clear(
                   ).length),
       ),
     );
-    if (goals.every((g, i) => s.progress[i] >= g.n)) {
+    if (!missionOn(s) && goals.every((g, i) => s.progress[i] >= g.n)) {
       s.stage++;
       s.progress = s.l.goals[s.stage]?.map(() => 0) ?? [];
     }
   }
-  snap(s, f, "clear", [...hit], combo, element ? { effect: element.name } : {});
+  const opened = updateMissionStage(s);
+  const cue: MissionCue["kind"] | undefined = opened.length
+    ? "opened"
+    : cleared.some((m) => m.kind === "cage")
+      ? "rescued"
+      : cleared.some((m) => m.kind === "plate")
+        ? "lit"
+        : cleared.length
+          ? "completed"
+          : undefined;
+  snap(s, f, "clear", [...hit], combo, {
+    ...(element ? { effect: element.name } : {}),
+    ...(cue
+      ? {
+          missionCue: {
+            kind: cue,
+            cells: [...opened, ...cleared.map((m) => m.i)],
+          },
+        }
+      : {}),
+  });
   for (const [i, sp] of creates) {
     hit.delete(i);
     s.b[i] = { ...s.b[i], sp };
   }
   const { w, h } = s.l;
   for (let x = 0; x < w; x++) {
-    const col = [];
-    for (let y = h - 1; y >= 0; y--)
-      if (!hit.has(y * w + x)) col.push(s.b[y * w + x]);
-    for (let y = h - 1; y >= 0; y--) s.b[y * w + x] = col[h - 1 - y] ?? gem(s);
+    let end = h - 1;
+    while (end >= 0) {
+      if (gateAt(s, end * w + x)) {
+        end--;
+        continue;
+      }
+      let start = end;
+      const col = [];
+      while (start >= 0 && !gateAt(s, start * w + x)) {
+        if (!hit.has(start * w + x)) col.push(s.b[start * w + x]);
+        start--;
+      }
+      for (let y = end; y > start; y--) s.b[y * w + x] = col[end - y] ?? gem(s);
+      end = start - 1;
+    }
   }
   snap(s, f, "fall", [], combo);
 }
@@ -613,13 +1005,24 @@ export function swap(s: Run, a: number, b: number, f?: Step[]) {
     }
     clear(s, cells, new Map(), 1, f, c);
     resolve(s, [], f, 2);
-  } else effect = resolve(s, [b, a], f, 1, v3(s));
+  } else
+    effect = resolve(
+      s,
+      [b, a],
+      f,
+      1,
+      v3(s) || (missionOn(s) && !!s.l.mission!.elemental),
+    );
   if (status(s) === "playing") {
-    const portals = s.tiles.flatMap((c, i) => (c?.k === "portal" ? [i] : []));
+    const portals = s.tiles.flatMap((c, i) =>
+      c?.k === "portal" && !gateAt(s, i) ? [i] : [],
+    );
     if (portals.length > 1) {
       flip(s, portals[0], portals[1]);
       for (const i of portals.slice(0, 2)) {
-        const free = neighbors(s, i).filter((j) => !s.tiles[j]);
+        const free = neighbors(s, i).filter(
+          (j) => !s.tiles[j] && !gateAt(s, j),
+        );
         if (free.length) {
           s.tiles[free[rnd(s, free.length)]] = s.tiles[i];
           s.tiles[i] = null;
@@ -631,12 +1034,19 @@ export function swap(s: Run, a: number, b: number, f?: Step[]) {
     if (s.turn % 3 === 0) {
       const i = s.tiles.findIndex((t) => t?.k === "vine");
       if (i >= 0 && s.tiles.filter((t) => t?.k === "vine").length < 8) {
-        const free = neighbors(s, i).filter((j) => !s.tiles[j]);
+        const free = neighbors(s, i).filter(
+          (j) => !s.tiles[j] && !gateAt(s, j),
+        );
         if (free.length)
           s.tiles[free[rnd(s, free.length)]] = { k: "vine", hp: 1 };
       }
     }
-    if (!v3(s) && s.turn % 4 === 0 && s.tiles.some((t) => t?.k === "lava"))
+    if (
+      !v3(s) &&
+      !missionOn(s) &&
+      s.turn % 4 === 0 &&
+      s.tiles.some((t) => t?.k === "lava")
+    )
       s.moves = Math.max(0, s.moves - 1);
     if (
       v3(s) &&
@@ -667,6 +1077,57 @@ export function swap(s: Run, a: number, b: number, f?: Step[]) {
         snap(s, f, "swap", [], 0, { hazard: "rotation" });
       }
     }
+    const hazard = missionOn(s) ? s.l.mission!.hazard : undefined;
+    if (
+      hazard &&
+      phaseAtStart >= (hazard.stage ?? 0) &&
+      s.turn % hazard.every === 0 &&
+      effect !== "Ice" &&
+      status(s) === "playing"
+    ) {
+      if (hazard.kind === "conveyor") {
+        const row = hazard.row ?? 0;
+        const affected: number[] = [];
+        let segment: number[] = [];
+        const shift = () => {
+          if (segment.length > 1) {
+            const gems = segment.map((i) => s.b[i]);
+            segment.forEach((i, j) => {
+              s.b[i] = gems[(j + gems.length - 1) % gems.length];
+              affected.push(i);
+            });
+          }
+          segment = [];
+        };
+        for (let x = 0; x < s.l.w; x++) {
+          const i = row * s.l.w + x;
+          if (gateAt(s, i)) shift();
+          else segment.push(i);
+        }
+        shift();
+        if (affected.length) {
+          snap(s, f, "swap", affected, 0, {
+            missionCue: { kind: "conveyor", cells: affected },
+          });
+          resolve(s, [], f);
+        }
+      } else {
+        const embers = s.l.mission!.targets.flatMap((m, i) =>
+          m.kind === "fire" && s.mission!.hp[i] > 0 ? [m.i] : [],
+        );
+        const marked = new Set(s.l.mission!.targets.map((t) => t.i));
+        const free = [
+          ...new Set(embers.flatMap((i) => neighbors(s, i))),
+        ].filter((i) => !s.tiles[i] && !marked.has(i));
+        if (free.length && s.tiles.filter((t) => t?.k === "lava").length < 5) {
+          const i = free[rnd(s, free.length)];
+          s.tiles[i] = { k: "lava", hp: 1 };
+          snap(s, f, "swap", [i], 0, {
+            missionCue: { kind: "embers", cells: [i] },
+          });
+        }
+      }
+    }
   }
   playable(s, f);
   return true;
@@ -693,6 +1154,7 @@ export function boost(
     snap(s, f, "shuffle");
     return true;
   }
+  if (gateAt(s, i)) return false;
   const ids =
     k === "shell"
       ? s.tiles.flatMap((c, j) => (c ? [j] : [])).slice(0, 4)

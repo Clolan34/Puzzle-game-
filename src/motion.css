@@ -66,3 +66,97 @@
 [data-guardian-victory] {
   text-shadow: 0 0 24px #e6a42282;
 }
+
+.mission-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.mission-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font: 800 clamp(0.58rem, 3vw, 1.12rem) var(--display);
+  color: #fff6d6;
+  background: #13274bdc;
+  border: 1px solid #fbd776;
+  box-shadow: 0 0 7px #261c46;
+  border-radius: 7px;
+  min-width: 22%;
+  height: 46%;
+  transition:
+    opacity 0.18s,
+    transform 0.2s;
+}
+.mission-cell {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 2px;
+  border: 1px solid #facd7750;
+  box-sizing: border-box;
+}
+.mission-cell[data-locked="true"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    #15132766,
+    #15132766 4px,
+    #291e4655 4px,
+    #291e4655 8px
+  );
+  border: 1px solid #b9a0e3a0;
+}
+.mission-cell[data-kind="fire"] {
+  background: #ff782d45;
+}
+.mission-cell[data-kind="ward"] {
+  background: #5951ee44;
+}
+.mission-cell[data-kind="plate"] {
+  background: #1fd49733;
+}
+.mission-cell[data-cleared="true"] .mission-badge {
+  opacity: 0;
+  transform: scale(0.7);
+}
+.mission-stage {
+  font-size: 0.62rem;
+  color: #ffebbc;
+  padding: 2px 6px;
+  text-align: center;
+  line-height: 1.25;
+  max-height: 2.55em;
+  overflow: hidden;
+}
+.mission-teach {
+  font-size: 0.82rem;
+  color: #342743;
+  background: #fcf2d8;
+  border: 1px solid #e9c37d;
+  border-radius: 12px;
+  padding: 0.5em 0.7em;
+  margin: 0.35rem 0;
+  text-align: left;
+}
+.adventure-onboard {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0.5rem 0;
+}
+.adventure-onboard select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-badge {
+    transition: none;
+  }
+}
+#app.reduced .mission-badge {
+  transition: none;
+}

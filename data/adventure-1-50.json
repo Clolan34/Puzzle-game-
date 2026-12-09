@@ -1,0 +1,2410 @@
+[
+  {
+    "id": 1,
+    "world": 0,
+    "seed": 1022541675,
+    "w": 6,
+    "h": 6,
+    "moves": 10,
+    "goals": [
+      [
+        {
+          "k": "score",
+          "n": 450,
+          "c": 3
+        }
+      ]
+    ],
+    "terrain": [],
+    "layout": [
+      0,
+      1,
+      0,
+      3,
+      4,
+      5,
+      2,
+      0,
+      3,
+      5,
+      1,
+      2,
+      4,
+      2,
+      1,
+      0,
+      3,
+      4,
+      1,
+      3,
+      4,
+      2,
+      5,
+      0,
+      5,
+      4,
+      2,
+      3,
+      0,
+      1,
+      3,
+      0,
+      5,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": 2,
+    "world": 0,
+    "w": 6,
+    "h": 6,
+    "moves": 15,
+    "seed": 2653021741,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 1
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 3,
+    "world": 0,
+    "w": 6,
+    "h": 6,
+    "moves": 14,
+    "seed": 289415838,
+    "goals": [
+      [
+        {
+          "k": "treasure",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        4
+      ]
+    ]
+  },
+  {
+    "id": 4,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 19,
+    "seed": 3470134891,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 3
+        },
+        {
+          "k": "collect",
+          "n": 5,
+          "c": 5
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 5,
+    "world": 0,
+    "w": 6,
+    "h": 6,
+    "moves": 15,
+    "seed": 657209717,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "cage",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "The Caged Sprout",
+      "hint": "Match beside the golden cages until both forest sprouts are free.",
+      "targets": [
+        {
+          "i": 14,
+          "kind": "cage",
+          "hp": 1
+        },
+        {
+          "i": 21,
+          "kind": "cage",
+          "hp": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "world": 0,
+    "w": 7,
+    "h": 6,
+    "moves": 13,
+    "seed": 655462679,
+    "goals": [
+      [
+        {
+          "k": "break",
+          "n": 3,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        6
+      ],
+      [
+        "vine",
+        2
+      ]
+    ]
+  },
+  {
+    "id": 7,
+    "world": 0,
+    "w": 6,
+    "h": 6,
+    "moves": 18,
+    "seed": 1356559458,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "The Garden Gate",
+      "hint": "Light the pressure plates by matching on them. Arriving matches must touch the plate itself.",
+      "targets": [
+        {
+          "i": 13,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 22,
+          "kind": "plate",
+          "hp": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 16,
+    "seed": 4123310091,
+    "goals": [
+      [
+        {
+          "k": "ice",
+          "n": 3,
+          "c": 5
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "ice",
+        5
+      ]
+    ]
+  },
+  {
+    "id": 9,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 17,
+    "seed": 180273708,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 1,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 5,
+          "c": 1
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "The Abandoned Well",
+      "hint": "Restore the old fountain from matching beside its stone base.",
+      "targets": [
+        {
+          "i": 20,
+          "kind": "fountain",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "world": 0,
+    "w": 7,
+    "h": 6,
+    "moves": 21,
+    "seed": 486589,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "bridge",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 3
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "A Bridge for the Turtle",
+      "hint": "Repair the crossing in two stages so the turtle can reach the other side.",
+      "targets": [
+        {
+          "i": 16,
+          "kind": "bridge",
+          "hp": 2
+        },
+        {
+          "i": 25,
+          "kind": "bridge",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "world": 0,
+    "w": 6,
+    "h": 6,
+    "moves": 12,
+    "seed": 3399812337,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 8,
+          "c": 4
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 12,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 22,
+    "seed": 2543565060,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "crystal",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "collect",
+          "n": 6,
+          "c": 5
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Cracked Crystal Pier",
+      "hint": "Crack the display crystals, then bring amber to power the repair.",
+      "targets": [
+        {
+          "i": 17,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 31,
+          "kind": "crystal",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 13,
+    "world": 0,
+    "w": 7,
+    "h": 6,
+    "moves": 22,
+    "seed": 521513044,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fire",
+          "n": 3,
+          "c": 1
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Watershed Watch",
+      "hint": "Bring Water matches beside all three fires before they spread.",
+      "targets": [
+        {
+          "i": 15,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 24,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 31,
+          "kind": "fire",
+          "hp": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 14,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 21,
+    "seed": 1471111909,
+    "goals": [
+      [
+        {
+          "k": "relic",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "relic",
+        4
+      ],
+      [
+        "ice",
+        2
+      ]
+    ]
+  },
+  {
+    "id": 15,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 23,
+    "seed": 4153778738,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Temple of Two Bells",
+      "hint": "Light the matching plates, then enter the temple vestibule when the seal opens.",
+      "targets": [
+        {
+          "i": 15,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 17,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 24,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 25,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 31,
+          "kind": "vault",
+          "hp": 2,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 16,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 16,
+    "seed": 1451363899,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 6,
+          "c": 1
+        },
+        {
+          "k": "collect",
+          "n": 8,
+          "c": 3
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 17,
+    "world": 0,
+    "w": 7,
+    "h": 6,
+    "moves": 21,
+    "seed": 935132387,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "chain",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        3
+      ]
+    ],
+    "mission": {
+      "title": "The Broken Crane",
+      "hint": "Break the crane's chain joints. Steel can take more than one nearby match.",
+      "targets": [
+        {
+          "i": 15,
+          "kind": "chain",
+          "hp": 2
+        },
+        {
+          "i": 31,
+          "kind": "chain",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 18,
+    "world": 0,
+    "w": 8,
+    "h": 6,
+    "moves": 23,
+    "seed": 1314474369,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 1,
+          "c": 0
+        },
+        {
+          "k": "treasure",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        5
+      ]
+    ],
+    "mission": {
+      "title": "The Turning Market",
+      "hint": "Follow the conveyor through the market before lining up the next move.",
+      "targets": [
+        {
+          "i": 28,
+          "kind": "vault",
+          "hp": 2
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 4,
+        "row": 2
+      }
+    }
+  },
+  {
+    "id": 19,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 23,
+    "seed": 2688029537,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "tower",
+          "n": 3,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Tower at the Narrows",
+      "hint": "Match around the watchtower's foundations to open the path to the coast.",
+      "targets": [
+        {
+          "i": 15,
+          "kind": "tower",
+          "hp": 2
+        },
+        {
+          "i": 25,
+          "kind": "tower",
+          "hp": 2
+        },
+        {
+          "i": 33,
+          "kind": "tower",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 20,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 26,
+    "seed": 14031142,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "cage",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "The Lost Hatchlings",
+      "hint": "Open cages on both banks, then reboot the water fountain that marks the safe route.",
+      "targets": [
+        {
+          "i": 10,
+          "kind": "cage",
+          "hp": 2
+        },
+        {
+          "i": 24,
+          "kind": "cage",
+          "hp": 2
+        },
+        {
+          "i": 38,
+          "kind": "cage",
+          "hp": 2
+        },
+        {
+          "i": 47,
+          "kind": "fountain",
+          "hp": 2,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 21,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 13,
+    "seed": 19030274,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 5,
+          "c": 5
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 22,
+    "world": 0,
+    "w": 8,
+    "h": 7,
+    "moves": 25,
+    "seed": 1369778691,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "crystal",
+          "n": 3,
+          "c": 0
+        },
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Mirrored Warehouse",
+      "hint": "Match around the crystal mirrors and open the one working vault.",
+      "targets": [
+        {
+          "i": 17,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 28,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 37,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 44,
+          "kind": "vault",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 23,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 24,
+    "seed": 1942928946,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "bridge",
+          "n": 2,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 2
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Shipwright's Lantern",
+      "hint": "Repair the yellow-lit quayside before the incoming current shifts the cargo.",
+      "targets": [
+        {
+          "i": 22,
+          "kind": "bridge",
+          "hp": 2
+        },
+        {
+          "i": 26,
+          "kind": "bridge",
+          "hp": 2
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 4,
+        "row": 4
+      }
+    }
+  },
+  {
+    "id": 24,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 24,
+    "seed": 773796670,
+    "goals": [
+      [
+        {
+          "k": "ice",
+          "n": 3,
+          "c": 5
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "ice",
+        7
+      ]
+    ],
+    "mission": {
+      "title": "The River Without Rain",
+      "hint": "Shatter the ice upstream before starting the old purification fountain.",
+      "targets": [
+        {
+          "i": 38,
+          "kind": "fountain",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 44,
+          "kind": "fountain",
+          "hp": 2,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 25,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 31,
+    "seed": 4006846477,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "ward",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "guardian",
+          "n": 8,
+          "c": 3
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "vine",
+        4
+      ]
+    ],
+    "mission": {
+      "title": "The Iron Root Guardian",
+      "hint": "Light the plates and strip the guardian's ward before matching Earth at its core.",
+      "targets": [
+        {
+          "i": 11,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 14,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 26,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 29,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 38,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 26,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 16,
+    "seed": 3106426814,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 5,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 8,
+          "c": 1
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 27,
+    "world": 0,
+    "w": 7,
+    "h": 7,
+    "moves": 27,
+    "seed": 4276595056,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "cage",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "tower",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "relic",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "Rescue at Dusk",
+      "hint": "Free the caged scouts, then break the watchtower that trapped them.",
+      "targets": [
+        {
+          "i": 17,
+          "kind": "cage",
+          "hp": 2
+        },
+        {
+          "i": 31,
+          "kind": "cage",
+          "hp": 2
+        },
+        {
+          "i": 37,
+          "kind": "tower",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 40,
+          "kind": "tower",
+          "hp": 2,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 28,
+    "world": 0,
+    "w": 8,
+    "h": 6,
+    "moves": 26,
+    "seed": 265127876,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 2,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 6,
+          "c": 1
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "portal",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "Vault Under the Waterline",
+      "hint": "The current turns a row before you can reach both sunken vaults.",
+      "targets": [
+        {
+          "i": 18,
+          "kind": "vault",
+          "hp": 2
+        },
+        {
+          "i": 36,
+          "kind": "vault",
+          "hp": 2
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 4,
+        "row": 2
+      }
+    }
+  },
+  {
+    "id": 29,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 30,
+    "seed": 1748203058,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fire",
+          "n": 2,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 3,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Ash in the Orchard",
+      "hint": "Quench the flame before repairing the three ruined orchard fountains.",
+      "targets": [
+        {
+          "i": 16,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 25,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 36,
+          "kind": "fountain",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 44,
+          "kind": "fountain",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 47,
+          "kind": "fountain",
+          "hp": 2,
+          "stage": 1
+        }
+      ],
+      "hazard": {
+        "kind": "embers",
+        "every": 5,
+        "stage": 0
+      }
+    }
+  },
+  {
+    "id": 30,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 35,
+    "seed": 2391526135,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "tower",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "The Saltworks Siege",
+      "hint": "Bring down the towers, enter the saltworks, and open the guarded stores.",
+      "targets": [
+        {
+          "i": 10,
+          "kind": "tower",
+          "hp": 2
+        },
+        {
+          "i": 19,
+          "kind": "tower",
+          "hp": 2
+        },
+        {
+          "i": 21,
+          "kind": "tower",
+          "hp": 2
+        },
+        {
+          "i": 26,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 29,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 34,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 37,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 51,
+          "kind": "vault",
+          "hp": 3,
+          "stage": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 31,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 16,
+    "seed": 206249377,
+    "goals": [
+      [
+        {
+          "k": "relic",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "relic",
+        5
+      ]
+    ]
+  },
+  {
+    "id": 32,
+    "world": 0,
+    "w": 8,
+    "h": 7,
+    "moves": 27,
+    "seed": 2951945827,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 3,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Clockwork Landing",
+      "hint": "Light the floor switches before the clockwork belt cycles again.",
+      "targets": [
+        {
+          "i": 17,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 30,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 43,
+          "kind": "plate",
+          "hp": 1
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 3,
+        "row": 2
+      }
+    }
+  },
+  {
+    "id": 33,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 28,
+    "seed": 2642894070,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "chain",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "cage",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        3
+      ]
+    ],
+    "mission": {
+      "title": "Cage Below the Pier",
+      "hint": "Cut the two chains before opening the cage trapped below them.",
+      "targets": [
+        {
+          "i": 24,
+          "kind": "chain",
+          "hp": 2
+        },
+        {
+          "i": 31,
+          "kind": "chain",
+          "hp": 2
+        },
+        {
+          "i": 44,
+          "kind": "cage",
+          "hp": 3,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 34,
+    "world": 0,
+    "w": 8,
+    "h": 7,
+    "moves": 23,
+    "seed": 1247156957,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "crystal",
+          "n": 3,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 9,
+          "c": 4
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "ice",
+        4
+      ]
+    ],
+    "mission": {
+      "title": "The Crystal Truce",
+      "hint": "Shatter cursed crystals and keep the purple peace sigils intact.",
+      "targets": [
+        {
+          "i": 19,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 28,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 43,
+          "kind": "crystal",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 35,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 34,
+    "seed": 257439681,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "portal",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "The Drowned Library",
+      "hint": "Drain the flooded stacks, activate the switches, and recover the archives.",
+      "targets": [
+        {
+          "i": 18,
+          "kind": "fountain",
+          "hp": 2
+        },
+        {
+          "i": 21,
+          "kind": "fountain",
+          "hp": 2
+        },
+        {
+          "i": 34,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 38,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 51,
+          "kind": "vault",
+          "hp": 2,
+          "stage": 2
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 5,
+        "row": 3
+      }
+    }
+  },
+  {
+    "id": 36,
+    "world": 0,
+    "w": 7,
+    "h": 6,
+    "moves": 15,
+    "seed": 215290402,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 8,
+          "c": 5
+        },
+        {
+          "k": "collect",
+          "n": 6,
+          "c": 3
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 37,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 24,
+    "seed": 164288322,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "bridge",
+          "n": 2,
+          "c": 0
+        },
+        {
+          "k": "mission",
+          "target": "cage",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "chain",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "The Iron Tern",
+      "hint": "Drop the bridge supports and free the seabird stranded between them.",
+      "targets": [
+        {
+          "i": 17,
+          "kind": "bridge",
+          "hp": 2
+        },
+        {
+          "i": 38,
+          "kind": "bridge",
+          "hp": 2
+        },
+        {
+          "i": 30,
+          "kind": "cage",
+          "hp": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": 38,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 30,
+    "seed": 3517932284,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fire",
+          "n": 3,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "ward",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "The Furnace Entrance",
+      "hint": "Extinguish the fires around the fire wards before trying to enter.",
+      "targets": [
+        {
+          "i": 11,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 26,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 37,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 46,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 50,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        }
+      ],
+      "hazard": {
+        "kind": "embers",
+        "every": 5,
+        "stage": 0
+      }
+    }
+  },
+  {
+    "id": 39,
+    "world": 0,
+    "w": 8,
+    "h": 7,
+    "moves": 29,
+    "seed": 92621593,
+    "goals": [
+      [
+        {
+          "k": "relic",
+          "n": 2,
+          "c": 0
+        },
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "relic",
+        5
+      ]
+    ],
+    "mission": {
+      "title": "The Owl's Hidden Keys",
+      "hint": "Shifting cargo conceals relics. Recover them while lighting the guardian plate.",
+      "targets": [
+        {
+          "i": 35,
+          "kind": "plate",
+          "hp": 1
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 3,
+        "row": 4
+      }
+    }
+  },
+  {
+    "id": 40,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 30,
+    "seed": 2059682983,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "bridge",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "treasure",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        8
+      ]
+    ],
+    "mission": {
+      "title": "The Moonstone Fleet",
+      "hint": "Repair ship braces and recover navigation gems from the drifting relic crates.",
+      "targets": [
+        {
+          "i": 19,
+          "kind": "bridge",
+          "hp": 2
+        },
+        {
+          "i": 27,
+          "kind": "bridge",
+          "hp": 2
+        },
+        {
+          "i": 44,
+          "kind": "bridge",
+          "hp": 2
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 4,
+        "row": 5
+      }
+    }
+  },
+  {
+    "id": 41,
+    "world": 0,
+    "w": 5,
+    "h": 6,
+    "moves": 14,
+    "seed": 359775768,
+    "goals": [
+      [
+        {
+          "k": "score",
+          "n": 1100,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 42,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 29,
+    "seed": 2389470075,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "tower",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "lava",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "Watchtower at Ember Pass",
+      "hint": "Clear the tower and relay power to the safety switches",
+      "targets": [
+        {
+          "i": 18,
+          "kind": "tower",
+          "hp": 3
+        },
+        {
+          "i": 29,
+          "kind": "tower",
+          "hp": 3
+        },
+        {
+          "i": 37,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 47,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 43,
+    "world": 0,
+    "w": 8,
+    "h": 7,
+    "moves": 32,
+    "seed": 3818137610,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fire",
+          "n": 3,
+          "c": 1
+        },
+        {
+          "k": "mission",
+          "target": "chain",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "The Furnace Barge",
+      "hint": "The barge keeps moving. Extinguish its fires while the conveyor cycles.",
+      "targets": [
+        {
+          "i": 10,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 28,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 42,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 34,
+          "kind": "chain",
+          "hp": 2
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 4,
+        "row": 3
+      }
+    }
+  },
+  {
+    "id": 44,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 29,
+    "seed": 2323600922,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "crystal",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "crate",
+        4
+      ]
+    ],
+    "mission": {
+      "title": "Before the Eruption",
+      "hint": "Wake the cooling fountains and break the crystals blocking the upper chamber.",
+      "targets": [
+        {
+          "i": 19,
+          "kind": "fountain",
+          "hp": 2
+        },
+        {
+          "i": 28,
+          "kind": "fountain",
+          "hp": 2
+        },
+        {
+          "i": 43,
+          "kind": "crystal",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 47,
+          "kind": "crystal",
+          "hp": 2,
+          "stage": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 45,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 45,
+    "seed": 2121900816,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "tower",
+          "n": 6,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "fire",
+          "n": 3,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "guardian",
+          "n": 7,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "chain",
+          "n": 2,
+          "c": 0
+        },
+        {
+          "k": "mission",
+          "target": "cage",
+          "n": 1,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "relic",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "Rescue the Phoenix",
+      "hint": "Cross the erupting vent, cool the lava, unlock ancient switches, defeat the fire guardian, and break the final chains.",
+      "targets": [
+        {
+          "i": 9,
+          "kind": "tower",
+          "hp": 1
+        },
+        {
+          "i": 12,
+          "kind": "tower",
+          "hp": 1
+        },
+        {
+          "i": 17,
+          "kind": "tower",
+          "hp": 1
+        },
+        {
+          "i": 20,
+          "kind": "tower",
+          "hp": 1
+        },
+        {
+          "i": 25,
+          "kind": "tower",
+          "hp": 1
+        },
+        {
+          "i": 28,
+          "kind": "tower",
+          "hp": 1
+        },
+        {
+          "i": 31,
+          "kind": "fire",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 34,
+          "kind": "fire",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 40,
+          "kind": "fire",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 43,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 2
+        },
+        {
+          "i": 45,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 2
+        },
+        {
+          "i": 53,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 2
+        },
+        {
+          "i": 51,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 4
+        },
+        {
+          "i": 52,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 4
+        },
+        {
+          "i": 55,
+          "kind": "chain",
+          "hp": 2,
+          "stage": 4
+        },
+        {
+          "i": 59,
+          "kind": "chain",
+          "hp": 2,
+          "stage": 4
+        },
+        {
+          "i": 62,
+          "kind": "cage",
+          "hp": 2,
+          "stage": 4
+        }
+      ],
+      "hazard": {
+        "kind": "embers",
+        "every": 5,
+        "stage": 1
+      }
+    }
+  },
+  {
+    "id": 46,
+    "world": 0,
+    "w": 6,
+    "h": 7,
+    "moves": 16,
+    "seed": 2905551853,
+    "goals": [
+      [
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 0
+        },
+        {
+          "k": "collect",
+          "n": 7,
+          "c": 3
+        }
+      ]
+    ],
+    "terrain": []
+  },
+  {
+    "id": 47,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 32,
+    "seed": 3385644053,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "vault",
+          "n": 2,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "tower",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Escape the Ash Vault",
+      "hint": "Recover the hidden treasure, then break through the final stone tower.",
+      "targets": [
+        {
+          "i": 19,
+          "kind": "vault",
+          "hp": 2
+        },
+        {
+          "i": 27,
+          "kind": "vault",
+          "hp": 2
+        },
+        {
+          "i": 43,
+          "kind": "tower",
+          "hp": 3,
+          "stage": 1
+        },
+        {
+          "i": 52,
+          "kind": "tower",
+          "hp": 3,
+          "stage": 1
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 5,
+        "row": 4
+      }
+    }
+  },
+  {
+    "id": 48,
+    "world": 0,
+    "w": 7,
+    "h": 8,
+    "moves": 29,
+    "seed": 3755089836,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fountain",
+          "n": 2,
+          "c": 0
+        },
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 3,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "ice",
+        4
+      ]
+    ],
+    "mission": {
+      "title": "The River Lights",
+      "hint": "Restore the river fountains and activate the anchor plates before the fleet departs.",
+      "targets": [
+        {
+          "i": 19,
+          "kind": "fountain",
+          "hp": 2
+        },
+        {
+          "i": 30,
+          "kind": "fountain",
+          "hp": 2
+        },
+        {
+          "i": 23,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 39,
+          "kind": "plate",
+          "hp": 1
+        },
+        {
+          "i": 46,
+          "kind": "plate",
+          "hp": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": 49,
+    "world": 0,
+    "w": 8,
+    "h": 7,
+    "moves": 30,
+    "seed": 4045815983,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "crystal",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "plate",
+          "n": 2,
+          "c": 0
+        }
+      ]
+    ],
+    "terrain": [],
+    "mission": {
+      "title": "Keeping the Sky Gate",
+      "hint": "Break its crystal guards and then light the hidden route to open the gate.",
+      "targets": [
+        {
+          "i": 11,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 19,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 26,
+          "kind": "crystal",
+          "hp": 2
+        },
+        {
+          "i": 35,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 39,
+          "kind": "plate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 36,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 1
+        },
+        {
+          "i": 37,
+          "kind": "gate",
+          "hp": 1,
+          "stage": 1
+        }
+      ],
+      "hazard": {
+        "kind": "conveyor",
+        "every": 5,
+        "row": 2
+      }
+    }
+  },
+  {
+    "id": 50,
+    "world": 0,
+    "w": 8,
+    "h": 8,
+    "moves": 39,
+    "seed": 3741558000,
+    "goals": [
+      [
+        {
+          "k": "mission",
+          "target": "fire",
+          "n": 3,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "k": "mission",
+          "target": "ward",
+          "n": 3,
+          "c": 0
+        }
+      ],
+      [
+        {
+          "k": "guardian",
+          "n": 8,
+          "c": 3
+        }
+      ],
+      [
+        {
+          "k": "guardian",
+          "n": 7,
+          "c": 2
+        }
+      ]
+    ],
+    "terrain": [
+      [
+        "relic",
+        2
+      ]
+    ],
+    "mission": {
+      "title": "The Heart of Emerald Isle",
+      "hint": "Cool the rising steam, break the ancient wards, and withstand the Emerald Guardian's two weaknesses.",
+      "targets": [
+        {
+          "i": 10,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 20,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 33,
+          "kind": "fire",
+          "hp": 1
+        },
+        {
+          "i": 36,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 44,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        },
+        {
+          "i": 51,
+          "kind": "ward",
+          "hp": 2,
+          "stage": 1
+        }
+      ],
+      "hazard": {
+        "kind": "embers",
+        "every": 5,
+        "stage": 0
+      }
+    }
+  }
+]
