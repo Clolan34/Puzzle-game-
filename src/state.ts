@@ -19,10 +19,13 @@ import {
   type AdventureTraining,
 } from "./adventure-progress";
 import { day, hash } from "./content";
+import { expansionReward } from "./expansion-modes";
 import {
   abilityCooldownBonus,
   noteRestoration,
   noteVictory,
+  noteLoginReward,
+  noteDefeat,
   validProgression,
   type Progression,
 } from "./progression";
@@ -89,6 +92,9 @@ export type Save = {
   prefs: typeof settings & {
     quality?: "ultra" | "high" | "medium" | "low" | "battery";
     screenShake?: boolean;
+    musicVolume?: number;
+    effectVolume?: number;
+    hapticStrength?: number;
   };
   claims: Record<string, boolean>;
   lastDay: string;
@@ -163,6 +169,9 @@ export function valid(s: any): s is Save {
         (k) => typeof s.prefs[k] === "boolean",
       ) ||
       !["en", "fr"].includes(s.prefs.lang) ||
+      !["musicVolume", "effectVolume", "hapticStrength"].every(
+        (k) => s.prefs[k] === undefined || int(s.prefs[k], 100),
+      ) ||
       (s.prefs.quality !== undefined &&
         !["ultra", "high", "medium", "low", "battery"].includes(
           s.prefs.quality,
@@ -343,6 +352,7 @@ export function begin(s: Save, l: Level, ev = "") {
   return true;
 }
 export function abandon(s: Save) {
+  if (s.active && status(s.active) === "lost") noteDefeat(s);
   if (s.active && !s.active.event) {
     refill(s);
     s.lives = Math.max(0, s.lives - 1);
@@ -421,11 +431,13 @@ export function finish(s: Save, now = Date.now()) {
         coins += id % 50 === 0 ? 150 : 35;
         s.stock[powers[hash(String(id)) % 6]]++;
       });
-  } else
-    first = once(s, "event-" + r.event + "-" + id, () => {
-      coins = 18;
-      gems = 1;
+  } else {
+    const prize = expansionReward(r.event);
+    first = once(s, prize?.key ?? "event-" + r.event + "-" + id, () => {
+      coins = prize?.coins ?? 18;
+      gems = prize?.gems ?? 1;
     });
+  }
   s.coins += coins;
   s.gems += gems;
   s.xp += coins;
@@ -437,7 +449,9 @@ export function finish(s: Save, now = Date.now()) {
     s.seasonWins = 0;
   }
   s.seasonWins++;
+  const beforeEngagement = s.coins;
   noteVictory(s, r, first, now);
+  coins += s.coins - beforeEngagement;
   s.active = null;
   return {
     coins,
@@ -472,7 +486,14 @@ export function build(s: Save, w: number, i: number) {
 export function ally(s: Save, i: number, f?: Step[]) {
   const r = s.active,
     a = allies[s.ally];
-  if (!r || r.ticket || r.cool || sum(s) < a.cost || status(r) !== "playing")
+  if (
+    !r ||
+    r.ticket ||
+    r.l.mission?.noAssists ||
+    r.cool ||
+    sum(s) < a.cost ||
+    status(r) !== "playing"
+  )
     return false;
   const ok = a.p === "hint" ? hints(r).length > 0 : boost(r, a.p, i, f);
   if (ok)
@@ -537,6 +558,7 @@ export function claim(s: Save, k: string, t = Date.now()) {
       s.lastDay = day(t);
       s.coins += 25 + 5 * Math.min(s.streak, 7);
       s.stock.hammer++;
+      noteLoginReward(s, t);
     });
   }
   if (k === "season")

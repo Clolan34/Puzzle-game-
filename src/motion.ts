@@ -6,12 +6,12 @@ export function selectedQuality(p: Prefs): Graphics {
   if (graphics.includes(p.quality as Graphics)) return p.quality as Graphics;
   if (
     typeof navigator !== "undefined" &&
-    ((navigator.hardwareConcurrency || 8) <= 4 ||
+    ((navigator.hardwareConcurrency || 8) <= 2 ||
       ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ??
-        8) <= 4)
+        8) <= 2)
   )
-    return "medium";
-  return "high";
+    return "low";
+  return "medium";
 }
 export function qualityFor(p: Prefs): Graphics | "reduced" {
   return p.reduced ||
@@ -125,22 +125,52 @@ export function guardianCue(
   );
 }
 export function feedback(
-  p: Prefs & { vibration?: boolean },
+  p: Prefs & { vibration?: boolean; hapticStrength?: number },
   intensity: "light" | "power" | "victory",
 ) {
   if (!p.vibration || typeof navigator === "undefined" || document.hidden)
     return false;
+  const strength = Math.max(0, Math.min(1, (p.hapticStrength ?? 100) / 100));
+  if (!strength) return false;
+  const source =
+    intensity === "light"
+      ? [13]
+      : intensity === "power"
+        ? [19, 26, 21]
+        : [24, 32, 31];
   try {
     return (
       navigator.vibrate?.(
-        intensity === "light"
-          ? 13
-          : intensity === "power"
-            ? [19, 26, 21]
-            : [24, 32, 31],
+        source.map((d, i) =>
+          i % 2 ? d : Math.max(1, Math.round(d * strength)),
+        ),
       ) ?? false
     );
   } catch {
     return false;
   }
+}
+const walletRuns = new WeakMap<HTMLElement, number>();
+export function animateAmount(
+  node: HTMLElement,
+  from: number,
+  to: number,
+  p: Prefs,
+) {
+  cancelAnimationFrame(walletRuns.get(node) ?? 0);
+  if (from === to || qualityFor(p) === "reduced" || document.hidden) {
+    node.textContent = String(to);
+    return;
+  }
+  const start = performance.now();
+  const animate = (now: number) => {
+    if (!node.isConnected) return;
+    const x = Math.min(1, (now - start) / 430);
+    node.textContent = String(
+      Math.round(from + (to - from) * (1 - (1 - x) ** 3)),
+    );
+    if (x < 1) walletRuns.set(node, requestAnimationFrame(animate));
+    else walletRuns.delete(node);
+  };
+  walletRuns.set(node, requestAnimationFrame(animate));
 }

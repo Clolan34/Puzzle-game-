@@ -55,6 +55,7 @@ export type Mission = {
     stage?: number;
   };
   elemental?: boolean;
+  noAssists?: boolean;
 };
 export type MissionMarker = {
   i: number;
@@ -269,6 +270,7 @@ export function validMissionState(l: Level, r: Run) {
     (m.hint !== undefined &&
       (typeof m.hint !== "string" || m.hint.length > 300)) ||
     (m.elemental !== undefined && typeof m.elemental !== "boolean") ||
+    (m.noAssists !== undefined && typeof m.noAssists !== "boolean") ||
     !Array.isArray(m.targets) ||
     m.targets.length < 1 ||
     m.targets.length > Math.min(44, n) ||
@@ -1140,6 +1142,7 @@ export function boost(
 ) {
   if (
     status(s) !== "playing" ||
+    s.l.mission?.noAssists === true ||
     !Number.isInteger(i) ||
     i < 0 ||
     i >= s.b.length

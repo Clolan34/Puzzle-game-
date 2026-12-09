@@ -26,6 +26,7 @@ import {
   modes,
   day,
   week,
+  weeklyChallenge,
   hash,
   generate,
 } from "./content";
@@ -74,12 +75,15 @@ import {
   french,
 } from "./ui";
 import { Network, NetworkFault } from "./network";
+import { expansionModeDetails, isExpansionMode } from "./expansion-modes";
+import { mountLivingIsles, stopLivingIsles } from "./living-isles";
 import { adventureMission } from "./adventure-content";
 import { canAssist } from "./adventure-progress";
 import { mountWorkshop, mountMiniGames } from "./interactive-extras";
 import "./interactive-extras.css";
 import {
   announce,
+  animateAmount,
   feedback,
   graphics,
   guardianCue,
@@ -144,6 +148,8 @@ let s = load(storage),
   result: ReturnType<typeof finish> = null,
   cloud: { revision: number; save: Save | null } | null = null,
   assistedStart = false,
+  careIndex = 4,
+  lastWallet: Record<string, number> = {},
   verified = 0,
   verifiedKind: "tournament" | "friend" | "crew" = "tournament",
   crew: {
@@ -187,7 +193,18 @@ const wallet = () =>
     ["coin", s.coins],
     ["gem0", s.gems],
   ]
-    .map(([i, v]) => "<span>" + icon(String(i)) + v + "</span>")
+    .map(
+      ([i, v]) =>
+        "<span>" +
+        icon(String(i)) +
+        '<b data-amount="' +
+        i +
+        '" aria-label="' +
+        v +
+        '">' +
+        v +
+        "</b></span>",
+    )
     .join("") +
   "</div>";
 const head = (t: string, back = "home", sub = "Relic Isles") =>
@@ -368,6 +385,7 @@ function missionRows(
 function screen(name: string) {
   const lastScreen = page;
   stopSceneMotion(app);
+  stopLivingIsles(app);
   clearInterval(clock);
   clearTimeout(ht);
   board?.destroy();
@@ -524,6 +542,7 @@ function screen(name: string) {
     case "pre": {
       const story = seededAdventure(l, ev) ? adventureMission(l.id) : undefined;
       const workshop = ev === "Workshop playtest";
+      const lockedGear = workshop || !!l.mission?.noAssists;
       const track = seededAdventure(l, ev);
       const scoreTarget = l.goals.flat().find((g) => g.k === "score");
       h =
@@ -577,7 +596,7 @@ function screen(name: string) {
                     ? "Terrain · " + l.terrain.map((t) => t[0]).join(", ")
                     : "Match three gems of the same shape.") +
             "</p>" +
-            (workshop
+            (lockedGear
               ? ""
               : '<div class="adventure-onboard"><label>Bring a companion<select id="take-companion">' +
                 allies
@@ -980,60 +999,159 @@ function screen(name: string) {
         head("Companion grove", "camp") +
         panel(
           "Magical companions",
-          allies
-            .map(
-              (a, i) =>
-                "<article>" +
-                pic("ally" + i, "portrait") +
-                "<div><h3>" +
-                a.n +
-                "</h3><small>" +
-                [
-                  "Blast a 3 × 3 area.",
-                  "Clear the selected jewel color.",
-                  "Strike up to four obstacle tiles.",
-                  "Clear a row and column.",
-                  "Reveal three possible swaps.",
-                ][i] +
-                " Cooldown " +
-                companionCooldown(s, i) +
-                " moves.</small>" +
-                '<p class="feature-caption">' +
-                esc(
-                  progression.companions[i].rarity +
-                    " · " +
-                    progression.companions[i].title,
-                ) +
-                " · " +
-                progression.companions[i].xp +
-                " XP</p><div>" +
+          btn("care:" + s.ally, "Companion caretaker", "purple wide") +
+            allies
+              .map(
+                (a, i) =>
+                  "<article>" +
+                  pic("ally" + i, "portrait") +
+                  "<div><h3>" +
+                  a.n +
+                  "</h3><small>" +
+                  [
+                    "Blast a 3 × 3 area.",
+                    "Clear the selected jewel color.",
+                    "Strike up to four obstacle tiles.",
+                    "Clear a row and column.",
+                    "Reveal three possible swaps.",
+                  ][i] +
+                  " Cooldown " +
+                  companionCooldown(s, i) +
+                  " moves.</small>" +
+                  '<p class="feature-caption">' +
+                  esc(
+                    progression.companions[i].rarity +
+                      " · " +
+                      progression.companions[i].title,
+                  ) +
+                  " · " +
+                  progression.companions[i].xp +
+                  " XP</p><div>" +
+                  btn(
+                    "equip:" + i,
+                    s.ally === i
+                      ? "Equipped"
+                      : sum(s) < a.cost
+                        ? a.cost + " stars"
+                        : "Equip",
+                    "soft",
+                    s.ally === i || sum(s) < a.cost,
+                  ) +
+                  btn(
+                    "up:" + i,
+                    s.up[i] === 3
+                      ? "Max rank"
+                      : "Rank " + s.up[i] + " · " + s.up[i] * 40 + " coins",
+                    "mini",
+                    sum(s) < a.cost || s.up[i] === 3 || s.coins < s.up[i] * 40,
+                  ) +
+                  btn(
+                    "progress:evolve:" + i,
+                    progression.companions[i].cost > 0
+                      ? "Evolve · " + progression.companions[i].cost + " XP"
+                      : "Fully evolved",
+                    "mini",
+                    !progression.companions[i].ready,
+                  ) +
+                  btn(
+                    "care:" + i,
+                    "Care & accessories",
+                    "mini",
+                    !progression.care[i].unlocked,
+                  ) +
+                  "</div></div></article>",
+              )
+              .join(""),
+        );
+      break;
+    }
+    case "companioncare": {
+      const p = progressView(s),
+        c = p.care[careIndex],
+        a = allies[careIndex],
+        wear = c.accessories.find((x) => x.equipped);
+      h =
+        head(esc(a.n), "allies", "Companion care") +
+        panel(
+          "Caretaker's camp",
+          '<div class="living-care-portrait">' +
+            pic("ally" + careIndex, "portrait") +
+            (wear
+              ? '<i aria-label="' +
+                esc(wear.label) +
+                '">' +
+                esc(wear.symbol) +
+                "</i>"
+              : "") +
+            "</div>" +
+            "<p>Training " +
+            esc(c.training) +
+            " · " +
+            p.materials +
+            " fragments</p>" +
+            row(
+              "Feed companion",
+              c.fed
+                ? "Fed today"
+                : c.feedXP + " XP for " + c.foodCost + " fragments",
+              btn(
+                "progress:feed:" + careIndex,
+                c.fed ? "Fed" : "Feed",
+                "mini",
+                !c.canFeed,
+              ),
+              "gem3",
+            ) +
+            row(
+              "Trail drill",
+              esc(c.trainingGoal),
+              btn(
+                "progress:train:" + careIndex,
+                c.training === "active"
+                  ? "Active"
+                  : c.training === "completed"
+                    ? "Complete"
+                    : "Start",
+                "mini",
+                !c.canTrain,
+              ),
+              "compass",
+            ) +
+            row(
+              "Habitat · Rank " + c.habitat.rank,
+              esc(c.habitat.description),
+              btn(
+                "progress:habitat:" + careIndex,
+                c.habitat.cost ? "Upgrade · " + c.habitat.cost : "Max",
+                "mini",
+                !c.habitat.ready,
+              ),
+              "garden",
+            ),
+        ) +
+        panel(
+          "Accessories",
+          c.accessories
+            .map((x) =>
+              row(
+                esc(x.symbol + " " + x.label),
+                "Cosmetic · no competitive effect",
                 btn(
-                  "equip:" + i,
-                  s.ally === i
-                    ? "Equipped"
-                    : sum(s) < a.cost
-                      ? a.cost + " stars"
-                      : "Equip",
-                  "soft",
-                  s.ally === i || sum(s) < a.cost,
-                ) +
-                btn(
-                  "up:" + i,
-                  s.up[i] === 3
-                    ? "Max rank"
-                    : "Rank " + s.up[i] + " · " + s.up[i] * 40 + " coins",
+                  "progress:" +
+                    (x.owned ? "equipAccessory:" : "buyAccessory:") +
+                    careIndex +
+                    "-" +
+                    x.id,
+                  x.equipped
+                    ? "Unequip"
+                    : x.owned
+                      ? "Equip"
+                      : "Unlock · " + x.cost,
                   "mini",
-                  sum(s) < a.cost || s.up[i] === 3 || s.coins < s.up[i] * 40,
-                ) +
-                btn(
-                  "progress:evolve:" + i,
-                  progression.companions[i].cost > 0
-                    ? "Evolve · " + progression.companions[i].cost + " XP"
-                    : "Fully evolved",
-                  "mini",
-                  !progression.companions[i].ready,
-                ) +
-                "</div></div></article>",
+                  !c.unlocked || (!x.owned && p.materials < x.cost),
+                ),
+                "gem4",
+              ),
             )
             .join(""),
         );
@@ -1123,35 +1241,39 @@ function screen(name: string) {
               .map((m, i) =>
                 row(
                   m,
-                  [
-                    "1,000 campaign levels",
-                    "Continue through new boards",
-                    "Finish in 75 seconds",
-                    "Open buried crates",
-                    "Carry moves into the next wave",
-                    "Match the guardian’s gem color",
-                    "One puzzle each UTC day",
-                    "Complete a short move budget",
-                    "Choose a seed and difficulty",
-                    "Break the ward, then strike the core. Elemental spells and hazards activate automatically.",
-                    "Face three guardian phases in one run.",
-                    "No timer, plus a forgiving move budget.",
-                  ][i],
+                  isExpansionMode(m)
+                    ? expansionModeDetails[m].description
+                    : [
+                        "1,000 campaign levels",
+                        "Continue through new boards",
+                        "Finish in 75 seconds",
+                        "Open buried crates",
+                        "Carry moves into the next wave",
+                        "Match the guardian’s gem color",
+                        "One puzzle each UTC day",
+                        "Complete a short move budget",
+                        "Choose a seed and difficulty",
+                        "Break the ward, then strike the core. Elemental spells and hazards activate automatically.",
+                        "Face three guardian phases in one run.",
+                        "No timer, plus a forgiving move budget.",
+                      ][i],
                   btn("mode:" + i, "Play", "mini"),
-                  [
-                    "compass",
-                    "gem4",
-                    "lightning",
-                    "chest",
-                    "heart",
-                    "blast",
-                    "star",
-                    "moves",
-                    "shuffle",
-                    "temple",
-                    "blast",
-                    "garden",
-                  ][i],
+                  isExpansionMode(m)
+                    ? expansionModeDetails[m].icon
+                    : [
+                        "compass",
+                        "gem4",
+                        "lightning",
+                        "chest",
+                        "heart",
+                        "blast",
+                        "star",
+                        "moves",
+                        "shuffle",
+                        "temple",
+                        "blast",
+                        "garden",
+                      ][i],
                 ),
               )
               .join(""),
@@ -1166,13 +1288,16 @@ function screen(name: string) {
           [
             ["Daily puzzle", "Daily challenge"],
             ["Weekly hunt", "Weekly treasure hunt"],
+            ["Weekly challenge", "Weekly rotating challenge"],
             ["Island challenge", "Island guardian trial"],
             ["Limited moves", "Crystal rush"],
           ]
             .map(([k, t]) =>
               row(
                 t,
-                k === "Weekly hunt" || k === "Island challenge"
+                k === "Weekly hunt" ||
+                  k === "Island challenge" ||
+                  k === "Weekly challenge"
                   ? "Changes each Monday"
                   : "Changes daily",
                 btn("event:" + k, "Play", "mini"),
@@ -1188,6 +1313,45 @@ function screen(name: string) {
             ),
         );
       h +=
+        panel(
+          "Seven-day login track",
+          '<p class="feature-caption">Today: day ' +
+            p.loginDay +
+            ' · claim Daily supplies above.</p><div class="living-login">' +
+            p.loginTrack
+              .map(
+                (x) =>
+                  '<span class="' +
+                  (x.current ? "today" : "") +
+                  " " +
+                  (x.claimed ? "claimed" : "") +
+                  '"><b>' +
+                  x.day +
+                  "</b><small>" +
+                  esc(x.reward) +
+                  "</small></span>",
+              )
+              .join("") +
+            "</div>",
+        ) +
+        panel(
+          "Winning streak",
+          "<p>Current " +
+            p.winningStreak.current +
+            " · Best " +
+            p.winningStreak.best +
+            "</p>" +
+            p.winningStreak.milestones
+              .map((x) =>
+                row(
+                  x.target + " new clears",
+                  esc(x.reward),
+                  x.claimed ? "Earned" : "One-time",
+                  "star",
+                ),
+              )
+              .join(""),
+        ) +
         panel(
           "Seasonal expedition",
           row(
@@ -1395,7 +1559,7 @@ function screen(name: string) {
                   {
                     ultra: "Ultra",
                     high: "High",
-                    medium: "Medium",
+                    medium: "Balanced",
                     low: "Low",
                     battery: "Battery saver",
                   }[v] +
@@ -1403,9 +1567,43 @@ function screen(name: string) {
               )
               .join("") +
             '</select></label><p class="feature-caption">Reduced effects also honors your device’s reduced-motion setting.</p>' +
+            (
+              [
+                ["musicVolume", "Music volume"],
+                ["effectVolume", "Sound effect volume"],
+                ["hapticStrength", "Vibration strength"],
+              ] as const
+            )
+              .map(
+                ([k, title]) =>
+                  '<label for="' +
+                  k +
+                  '">' +
+                  title +
+                  ' <output id="' +
+                  k +
+                  '-out">' +
+                  (s.prefs[k] ?? 100) +
+                  '%</output><input id="' +
+                  k +
+                  '" type="range" min="0" max="100" step="5" value="' +
+                  (s.prefs[k] ?? 100) +
+                  '"></label>',
+              )
+              .join("") +
             btn("help", "How to play & support", "soft wide") +
             btn("privacy", "Privacy", "soft wide") +
+            btn("bugreport", "Export bug report", "soft wide") +
             btn("reset", "Reset progress", "text"),
+        );
+      break;
+    case "bugreport":
+      h =
+        head("Export bug report", "settings") +
+        panel(
+          "Private diagnostic file",
+          '<p>Nothing is sent automatically. The file includes your notes, game version, screen size, graphics settings, current level and coarse gameplay counters. It does not contain account details, currency, or the save file.</p><label>What happened?<textarea id="diagnostic-note" maxlength="500" rows="4" placeholder="Steps to reproduce"></textarea></label>' +
+            green("save-diagnostic", "Download JSON"),
         );
       break;
     case "help":
@@ -1665,6 +1863,19 @@ function screen(name: string) {
         }
       };
   }
+  for (const [k, v] of Object.entries({
+    heart: s.lives,
+    coin: s.coins,
+    gem0: s.gems,
+  })) {
+    const el = app.querySelector<HTMLElement>('[data-amount="' + k + '"]');
+    if (el) animateAmount(el, lastWallet[k] ?? v, v, s.prefs);
+    lastWallet[k] = v;
+  }
+  if (name !== lastScreen && ["atlas", "pre", "story"].includes(name))
+    sound.play("portal");
+  if (name !== lastScreen && name === "home" && lastScreen !== "splash")
+    sound.music(0);
   if (name === "game") launch();
   transition(app, name, lastScreen, s.prefs);
   const motion = {
@@ -1679,6 +1890,7 @@ function screen(name: string) {
     companionSrc: asset("ally" + s.ally + ".webp"),
     skipStory: true,
   });
+  mountLivingIsles(app, { world: artWorld, page: name, prefs: s.prefs });
   mountPresentation(app, name, motion, {
     score: name === "win" ? result?.score : undefined,
     portrait: asset("ally" + s.ally + ".webp"),
@@ -1698,6 +1910,24 @@ function screen(name: string) {
       reduced: motion.reduced,
     });
   if (name === "settings") {
+    for (const k of [
+      "musicVolume",
+      "effectVolume",
+      "hapticStrength",
+    ] as const) {
+      const input = $("#" + k) as HTMLInputElement;
+      if (!input) continue;
+      input.oninput = () => {
+        const n = Number(input.value);
+        s.prefs[k] = n;
+        $("#" + k + "-out").textContent = n + "%";
+      };
+      input.onchange = () => {
+        write();
+        if (k === "hapticStrength") feedback(s.prefs, "light");
+        else if (k === "effectVolume") sound.play("tap");
+      };
+    }
     const select = $("#graphics") as HTMLSelectElement;
     select.onchange = () => {
       const quality = graphics.find((value) => value === select.value);
@@ -1705,6 +1935,7 @@ function screen(name: string) {
       s.prefs.quality = quality;
       write();
       transition(app, "settings", "settings", s.prefs);
+      mountLivingIsles(app, { world, page: "settings", prefs: s.prefs });
     };
   }
   localize();
@@ -1765,7 +1996,7 @@ function resume() {
   world = l.world;
   ev = r.event;
   wave = r.wave;
-  sound.music(world);
+  sound.music(world, !!l.goals.flat().find((g) => g.k === "guardian"));
   if (r.deadline && r.deadline <= Date.now() && status(r) === "playing")
     r.moves = 0;
   if (status(r) !== "playing") end();
@@ -1879,7 +2110,7 @@ function hud() {
     : null;
   const charge = chargeFor(r);
   const controls =
-    r.ticket || r.event === "Workshop playtest"
+    r.ticket || r.event === "Workshop playtest" || r.l.mission?.noAssists
       ? r.ticket
         ? "<small>Ranked puzzle · standard swaps only</small>"
         : "<small>Workshop playtest · no rewards or boosters</small>" +
@@ -2075,7 +2306,8 @@ async function act(a: number, b: number, k?: Power | "ally") {
     timedOut() ||
     (k === "ally" && (chargeFor(r) ?? 3) < 3) ||
     (k &&
-      (r.ticket ||
+      (r.l.mission?.noAssists ||
+        r.ticket ||
         r.event === "Workshop playtest" ||
         (k !== "ally" && !s.stock[k])))
   )
@@ -2119,7 +2351,7 @@ async function act(a: number, b: number, k?: Power | "ally") {
     const effect = frames.find((f) => f.effect)?.effect;
     if (effect) {
       burst(effect + " spell");
-      sound.play("lightning");
+      sound.play(effect);
     }
     const hazard = frames.find((f) => f.hazard)?.hazard;
     if (hazard)
@@ -2203,6 +2435,11 @@ function modePrep(m: string, id: number, d: number) {
   carry = 0;
   if (m === "Adventure") {
     prep(campaign[s.unlocked - 1]);
+    return;
+  }
+  if (m === "Weekly challenge") {
+    const w = weeklyChallenge();
+    prep(w.level, w.event);
     return;
   }
   if (m === "Daily puzzle") {
@@ -2405,6 +2642,7 @@ app.addEventListener("click", (e) => {
       prep(campaign[+v - 1]);
       break;
     case "pick":
+      if (l.mission?.noAssists) break;
       pick = pick === v ? null : (v as Power);
       screen("pre");
       break;
@@ -2444,7 +2682,12 @@ app.addEventListener("click", (e) => {
         if (ev === "Survival" && wave > 1)
           r.moves = Math.max(1, Math.min(l.moves, carry + 3));
         arm = null;
-        if (ev !== "Workshop playtest" && pick && s.stock[pick]) {
+        if (
+          ev !== "Workshop playtest" &&
+          !l.mission?.noAssists &&
+          pick &&
+          s.stock[pick]
+        ) {
           if (pick === "moves" || pick === "shuffle") {
             boost(r, pick, 0);
             s.stock[pick]--;
@@ -2548,8 +2791,42 @@ app.addEventListener("click", (e) => {
       previous = "pause";
       screen("settings");
       break;
+    case "save-diagnostic": {
+      const note =
+        ($("#diagnostic-note") as HTMLTextAreaElement | null)?.value
+          .trim()
+          .slice(0, 500) ?? "";
+      const report = {
+        version: "3.3",
+        created: new Date().toISOString(),
+        note,
+        viewport: [innerWidth, innerHeight],
+        graphics: qualityFor(s.prefs),
+        level: s.active?.l.id ?? s.unlocked,
+        stage: s.active?.stage ?? null,
+        localCounters: {
+          wins: s.stats.wins,
+          turns: s.stats.turns,
+          bestCombo: s.stats.combo,
+        },
+      };
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(report, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Relic-Isles-bug-report.json";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      tell("Bug report downloaded. No information was sent.");
+      break;
+    }
     case "settings":
-      if (!["settings", "help", "privacy", "reset"].includes(page))
+      if (!["settings", "help", "privacy", "reset", "bugreport"].includes(page))
         previous = page;
       screen("settings");
       break;
@@ -2607,7 +2884,7 @@ app.addEventListener("click", (e) => {
       }
       break;
     case "event":
-      if (v === "Daily puzzle") modePrep(v, 1, 1);
+      if (v === "Daily puzzle" || v === "Weekly challenge") modePrep(v, 1, 1);
       else {
         wave = 1;
         const weekly = v !== "Limited moves",
@@ -2668,6 +2945,12 @@ app.addEventListener("click", (e) => {
         s.towns[world].decor = v;
         write();
         screen("restore");
+      }
+      break;
+    case "care":
+      if (allies[+v]) {
+        careIndex = +v;
+        screen("companioncare");
       }
       break;
     case "equip":
@@ -2776,6 +3059,7 @@ app.addEventListener("click", (e) => {
           "crewLeavePrompt",
           "workshop",
           "minigames",
+          "bugreport",
         ].includes(a)
       )
         screen(a);

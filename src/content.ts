@@ -7,6 +7,11 @@ import {
   type Terrain,
   type Goal,
 } from "./engine";
+import {
+  expansionDraft,
+  expansionModeNames,
+  isExpansionMode,
+} from "./expansion-modes";
 export const worlds =
   "Emerald Isle|Ember Isle|Sapphire Coast|Crystal Caverns|Golden Desert|Frozen Kingdom|Mystic Forest|Lost Temple|Thunder Mountains|Moonlight Lagoon|Dragon Valley|Ancient Atlantis|Phantom Jungle|Celestial Gardens|Ruby Fortress|Pirate Paradise|Shadow Realm|Floating Kingdom|Eternal Volcano|Legendary Relic Island".split(
     "|",
@@ -36,6 +41,7 @@ export const modes = [
   "Guardian trial",
   "Boss rush",
   "Zen mode",
+  ...expansionModeNames,
 ];
 export function hash(s: string) {
   let n = 2166136261;
@@ -204,6 +210,7 @@ export function generate(seed: number, d: number, mode: string) {
   if (mode === "Boss rush") return bossRush(seed, d);
   if (mode === "Zen mode") return zenLevel(seed, d);
   validateOptions(seed, d);
+  if (isExpansionMode(mode)) return certify(expansionDraft(mode, seed, d)).l;
   return certify(level(seed + 1000, d, mode)).l;
 }
 export const day = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -211,4 +218,15 @@ export function week(t = Date.now()) {
   const a = new Date(t);
   a.setUTCDate(a.getUTCDate() - ((a.getUTCDay() + 6) % 7));
   return day(+a);
+}
+export function weeklyChallenge(now = Date.now()) {
+  const period = week(now);
+  const ordinal = Math.floor(
+    Date.parse(period + "T00:00:00Z") / (7 * 86400000),
+  );
+  const seed = 1 + (((ordinal % 9999990) + 9999990) % 9999990);
+  return {
+    event: "Weekly challenge " + period,
+    level: generate(seed, 1, "Weekly challenge"),
+  };
 }

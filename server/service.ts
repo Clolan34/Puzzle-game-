@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { generate, hash, week } from "../src/content";
 import { valid } from "../src/state";
 import { open, swap, status } from "../src/engine";
+import { flagEnabled, operatorAnnouncement } from "./operator";
 const derive = promisify(scrypt),
   token = () => randomBytes(32).toString("base64url"),
   digest = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -157,6 +158,14 @@ export function service(path = "relic.sqlite", clock = () => Date.now()) {
       bracket = "week-" + week(now),
       u = authenticated(auth, now);
     if (p === "health" && method === "GET") return { version: 2 };
+    if (p === "announcements" && method === "GET") {
+      const note = operatorAnnouncement(db);
+      return {
+        announcement: note?.published
+          ? { title: note.title, body: note.body, updated: note.updated }
+          : null,
+      };
+    }
     if (p === "guest" && method === "POST") {
       check(nameOk(b), 400, "Choose an explorer name and region.");
       const id = randomUUID();
@@ -309,6 +318,11 @@ export function service(path = "relic.sqlite", clock = () => Date.now()) {
     }
     if (p === "save" && method === "PUT") {
       check(
+        flagEnabled(db, "cloudWrites"),
+        503,
+        "Cloud save uploads are paused. Existing saves may still be restored.",
+      );
+      check(
         Number.isSafeInteger(b.revision) &&
           b.revision >= 0 &&
           valid(b.save) &&
@@ -334,6 +348,11 @@ export function service(path = "relic.sqlite", clock = () => Date.now()) {
       });
     }
     if (p === "friends" && method === "POST") {
+      check(
+        flagEnabled(db, "friendChallenges"),
+        503,
+        "New friend challenges are paused.",
+      );
       const code = randomBytes(5).toString("hex").toUpperCase();
       run(
         "INSERT INTO friends VALUES(?,?,?,?)",
@@ -393,12 +412,22 @@ export function service(path = "relic.sqlite", clock = () => Date.now()) {
         index = 1 + (hash(bracket) % 90000),
         close = Date.parse(week(now)) + 7 * 86400000;
       if (b.crew === true) {
+        check(
+          flagEnabled(db, "crewExpeditions"),
+          503,
+          "New crew expeditions are paused.",
+        );
         check(!b.code, 400, "Choose either the crew or a friend challenge.");
         const crew = memberCrew(id);
         check(crew, 409, "Join a crew first.");
         group = crewGroup(crew.code, now);
         index = 1 + (hash(group) % 90000);
       } else if (b.code) {
+        check(
+          flagEnabled(db, "friendChallenges"),
+          503,
+          "New friend challenges are paused.",
+        );
         check(
           typeof b.code === "string" && /^[0-9A-F]{10}$/.test(b.code),
           400,
@@ -414,6 +443,12 @@ export function service(path = "relic.sqlite", clock = () => Date.now()) {
         index = f.idx;
         close = f.expires;
       }
+      if (!b.code && b.crew !== true)
+        check(
+          flagEnabled(db, "tournaments"),
+          503,
+          "New tournaments are paused.",
+        );
       const ticket = token(),
         expires = Math.min(close, now + 30 * 60000),
         l = generate(index, 1, "Ranked");

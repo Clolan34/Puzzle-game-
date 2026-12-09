@@ -67,16 +67,23 @@ export class AudioBus {
   timer = 0;
   beat = 0;
   world = 0;
+  boss = false;
   constructor(private prefs: () => Save["prefs"]) {}
   unlock() {
     try {
       this.ctx ??= new AudioContext();
       void this.ctx.resume();
-      if (!this.timer) this.music(this.world);
+      if (!this.timer) this.music(this.world, this.boss);
     } catch {}
   }
   tone(f: number, t: number, d: number, v: number, shape: OscillatorType) {
-    if (!this.ctx || this.ctx.state !== "running") return;
+    if (
+      !this.ctx ||
+      this.ctx.state !== "running" ||
+      v <= 0.0001 ||
+      document.hidden
+    )
+      return;
     const o = this.ctx.createOscillator(),
       a = this.ctx.createGain();
     o.type = shape;
@@ -105,40 +112,60 @@ export class AudioBus {
       win: [523, 659, 784, 1046, 988, 1046],
       lose: [394, 350, 292],
       ally: [659, 880, 989, 1319],
+      portal: [302, 440, 540, 660],
+      Fire: [261, 391, 523],
+      Water: [590, 450, 648],
+      Ice: [931, 702, 1054],
+      Earth: [130, 165, 195],
+      Shadow: [315, 190, 140],
+      Lightning: [798, 1120, 860],
+      guardian: [143, 196, 247],
     };
-    if (this.ctx && this.prefs().sound)
+    const gain = (this.prefs().effectVolume ?? 100) / 100;
+    if (this.ctx && this.prefs().sound && gain > 0)
       (n[k] ?? n.tap).forEach((f, i) =>
-        this.tone(f, this.ctx!.currentTime + i * 0.07, 0.14, 0.04, "triangle"),
+        this.tone(
+          f,
+          this.ctx!.currentTime + i * 0.07,
+          0.14,
+          0.04 * gain,
+          "triangle",
+        ),
       );
   }
-  music(w: number) {
+  music(w: number, boss = false) {
     this.world = w;
+    this.boss = boss;
     clearInterval(this.timer);
     if (!this.ctx) return;
     this.timer = window.setInterval(
       () => {
         if (document.hidden || !this.prefs().music) return;
-        const degree = [0, 7, 12, 9, 4, 7, 2, 7, 5, 9, 12, 7, 4, 2, 7, 4][
-            (this.beat + w) % 16
-          ],
+        const gain = (this.prefs().musicVolume ?? 100) / 100;
+        if (gain <= 0) return;
+        const degree = (
+            boss
+              ? [0, 3, 7, 6, 0, 10, 7, 3, 5, 7, 12, 10, 7, 6, 3, 0]
+              : [0, 7, 12, 9, 4, 7, 2, 7, 5, 9, 12, 7, 4, 2, 7, 4]
+          )[(this.beat + w) % 16],
           midi = 58 + ((w * 7) % 12);
         this.tone(
           440 * 2 ** ((midi + degree - 69) / 12),
           this.ctx!.currentTime,
           0.39,
-          0.019,
-          "sine",
+          0.019 * gain,
+          boss ? "triangle" : "sine",
         );
         if (this.beat++ % 4 === 0)
           this.tone(
             440 * 2 ** ((midi - 93) / 12),
             this.ctx!.currentTime,
             0.56,
-            0.026,
+            0.026 * gain,
             "triangle",
           );
       },
-      30000 / (76 + ((w * 7) % 35)),
+      30000 / (boss ? 114 : 76 + ((w * 7) % 35)),
     );
   }
 }

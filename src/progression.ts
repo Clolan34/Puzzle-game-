@@ -1,11 +1,33 @@
 import { certify, day, hash, level, week } from "./content";
-import type { Goal, Run, Terrain } from "./engine";
+import { status, type Goal, type Run, type Terrain } from "./engine";
 import type { Save } from "./state";
 
 type Counter = { date: string; wins: number; hunts: number; cascades: number };
 type RelicId = "compass" | "hourglass" | "phoenix";
 type RecipeId = "hammer" | "bomb" | "shuffle";
-type Action = "craft" | "relic" | "equipRelic" | "evolve" | "mission" | "pass";
+type Action =
+  | "craft"
+  | "relic"
+  | "equipRelic"
+  | "evolve"
+  | "mission"
+  | "pass"
+  | "feed"
+  | "train"
+  | "habitat"
+  | "buyAccessory"
+  | "equipAccessory";
+type AccessoryId = "lantern" | "crest" | "ribbon";
+type Care = {
+  fed: string[];
+  trained: string[];
+  training: { id: number; date: string } | null;
+  owned: AccessoryId[][];
+  outfit: (AccessoryId | null)[];
+  habitats: number[];
+};
+type LoginTrack = { lastDay: string; position: number };
+type WinningStreak = { current: number; best: number };
 
 export type Progression = {
   materials: number;
@@ -20,6 +42,9 @@ export type Progression = {
   weekly: Counter;
   monthly: Counter;
   dailyPlayed: string[];
+  care?: Care;
+  login?: LoginTrack;
+  winChain?: WinningStreak;
 };
 
 const relics = {
@@ -58,6 +83,32 @@ const companionPhases = [
   ["Mystic Fox", "Rune Fox", "Astral Kitsune", "Rare"],
 ] as const;
 const costs = [15, 30] as const;
+const accessories = {
+  lantern: { label: "Moon Lantern", cost: 5, symbol: "☾" },
+  crest: { label: "Navigator Crest", cost: 8, symbol: "✦" },
+  ribbon: { label: "Sunweave Ribbon", cost: 11, symbol: "❁" },
+} as const;
+const feedCost = 2,
+  feedXP = 6,
+  trainingXP = 8;
+const habitatCosts = [6, 11, 18] as const;
+const companionRequirements = [3, 9, 0, 18, 0] as const;
+const loginTiers = [
+  { fragments: 1, tool: null },
+  { fragments: 1, tool: null },
+  { fragments: 2, tool: "shuffle" },
+  { fragments: 2, tool: null },
+  { fragments: 3, tool: "hammer" },
+  { fragments: 3, tool: null },
+  { fragments: 5, tool: "bomb" },
+] as const;
+const streakTiers = [
+  { target: 3, coins: 15, tool: null },
+  { target: 5, coins: 25, tool: "hammer" },
+  { target: 8, coins: 40, tool: "shuffle" },
+  { target: 12, coins: 65, tool: "bomb" },
+] as const;
+
 const own = (v: object, key: PropertyKey) =>
   Object.prototype.hasOwnProperty.call(v, key);
 const isRelic = (id: string): id is RelicId => own(relics, id);
@@ -71,6 +122,66 @@ const date = (x: unknown): x is string => {
   const t = Date.parse(x + "T00:00:00Z");
   return Number.isFinite(t) && day(t) === x;
 };
+const isAccessory = (id: unknown): id is AccessoryId =>
+  typeof id === "string" && own(accessories, id);
+const careDefaults = (): Care => ({
+  fed: ["", "", "", "", ""],
+  trained: ["", "", "", "", ""],
+  training: null,
+  owned: [[], [], [], [], []],
+  outfit: [null, null, null, null, null],
+  habitats: [0, 0, 0, 0, 0],
+});
+function validCare(value: unknown, clock: string): value is Care {
+  if (!plain(value)) return false;
+  const c = value as Care;
+  const fixed = (v: unknown): v is unknown[] =>
+    Array.isArray(v) && v.length === 5;
+  const stamp = (d: unknown) => d === "" || (date(d) && d <= clock);
+  return (
+    fixed(c.fed) &&
+    c.fed.every(stamp) &&
+    fixed(c.trained) &&
+    c.trained.every(stamp) &&
+    fixed(c.owned) &&
+    c.owned.every(
+      (v) =>
+        Array.isArray(v) &&
+        v.every(isAccessory) &&
+        new Set(v).size === v.length,
+    ) &&
+    fixed(c.outfit) &&
+    c.outfit.every(
+      (v, i) => v === null || (isAccessory(v) && c.owned[i].includes(v)),
+    ) &&
+    fixed(c.habitats) &&
+    c.habitats.every((n) => integer(n, 3)) &&
+    (c.training === null ||
+      (plain(c.training) &&
+        integer(c.training.id, 4) &&
+        date(c.training.date) &&
+        c.training.date <= clock))
+  );
+}
+function careUnlocked(save: Save, id: number) {
+  return (
+    Object.values(save.stars).reduce((a, b) => a + b, 0) >=
+    companionRequirements[id]
+  );
+}
+function habitatOpen(save: Save) {
+  return Object.values(save.towns).some((t) =>
+    t.ranks.every((rank) => rank >= 1),
+  );
+}
+const grantXP = (p: Progression, id: number, n: number) => {
+  p.companionXP[id] = Math.min(1e10, p.companionXP[id] + n);
+};
+const addFragments = (p: Progression, n: number) => {
+  p.materials = Math.min(1e10, p.materials + n);
+};
+const streakKey = (target: number) => "voyage-win-streak-" + target;
+
 const counter = (date: string): Counter => ({
   date,
   wins: 0,
@@ -100,6 +211,18 @@ export function validProgression(p: unknown): p is Progression {
     !integer(x.treasureClears) ||
     !integer(x.treasureBest) ||
     !date(x.clock) ||
+    (x.care !== undefined && !validCare(x.care, x.clock)) ||
+    (x.login !== undefined &&
+      (!plain(x.login) ||
+        !date(x.login.lastDay) ||
+        x.login.lastDay > x.clock ||
+        !integer(x.login.position, 7) ||
+        x.login.position === 0)) ||
+    (x.winChain !== undefined &&
+      (!plain(x.winChain) ||
+        !integer(x.winChain.current) ||
+        !integer(x.winChain.best) ||
+        x.winChain.current > x.winChain.best)) ||
     !plain(x.relics) ||
     Object.keys(x.relics).length !== 3 ||
     !Object.keys(relics).every((id) => integer(x.relics[id as RelicId], 3)) ||
@@ -162,6 +285,54 @@ function effective(save: Save, now: number): Progression {
   };
 }
 
+/** Called inside the successful base daily-supply claim. Repeated calls never duplicate. */
+export function noteLoginReward(save: Save, now = Date.now()) {
+  const today = day(now),
+    p = effective(save, now);
+  if (
+    save.lastDay !== today ||
+    p.clock !== today ||
+    (p.login && p.login.lastDay >= today)
+  )
+    return null;
+  const prior = p.login;
+  const index = prior?.lastDay === day(now - 86400000) ? prior.position % 7 : 0;
+  p.login = { lastDay: today, position: index + 1 };
+  save.progression = p;
+  const reward = loginTiers[index];
+  addFragments(p, reward.fragments);
+  if (reward.tool)
+    save.stock[reward.tool] = Math.min(1e10, save.stock[reward.tool] + 1);
+  return { day: index + 1, ...reward };
+}
+
+/** Abandon sends a run here while active, only settled failures affect the streak. */
+export function noteDefeat(save: Save, r = save.active) {
+  if (
+    !r ||
+    r.ticket ||
+    r.event === "Workshop playtest" ||
+    status(r) !== "lost" ||
+    !save.progression?.winChain
+  )
+    return false;
+  save.progression.winChain.current = 0;
+  return true;
+}
+function recordWinStreak(save: Save, p: Progression) {
+  const chain = (p.winChain ??= { current: 0, best: 0 });
+  chain.current = Math.min(1e10, chain.current + 1);
+  chain.best = Math.max(chain.best, chain.current);
+  for (const reward of streakTiers) {
+    const k = streakKey(reward.target);
+    if (chain.current < reward.target || save.claims[k] === true) continue;
+    save.claims[k] = true;
+    save.coins = Math.min(1e10, save.coins + reward.coins);
+    if (reward.tool)
+      save.stock[reward.tool] = Math.min(1e10, save.stock[reward.tool] + 1);
+  }
+}
+
 const hunt = (event: string) =>
   /^(?:Treasure hunt|Weekly hunt)(?: |$)/i.test(event);
 export function noteVictory(
@@ -170,7 +341,7 @@ export function noteVictory(
   first: boolean,
   now = Date.now(),
 ) {
-  if (r.ticket || !r.turn) return;
+  if (r.ticket || !r.turn || r.event === "Workshop playtest") return;
   const p = (save.progression = effective(save, now));
   if (first) {
     const isHunt = hunt(r.event);
@@ -185,10 +356,20 @@ export function noteVictory(
         (isHunt && p.equipped === "compass" ? p.relics.compass : 0),
     );
     const extra = p.equipped === "phoenix" ? p.relics.phoenix : 0;
-    p.companionXP[save.ally] = Math.min(
-      1e10,
-      p.companionXP[save.ally] + 3 + extra,
-    );
+    grantXP(p, save.ally, 3 + extra + (p.care?.habitats[save.ally] ?? 0));
+    recordWinStreak(save, p);
+    const assignment = p.care?.training;
+    if (
+      p.care &&
+      assignment?.date === p.clock &&
+      day(now) === p.clock &&
+      assignment.id === save.ally &&
+      r.combo >= 2
+    ) {
+      grantXP(p, assignment.id, trainingXP);
+      p.care.trained[assignment.id] = p.clock;
+      p.care.training = null;
+    }
     if (isHunt) p.treasureClears = Math.min(1e10, p.treasureClears + 1);
   }
   if (hunt(r.event)) p.treasureBest = Math.max(p.treasureBest, r.score);
@@ -418,8 +599,80 @@ export function progressView(save: Save, now = Date.now()) {
       reward: `${t.materials} fragments + ${t.coins} coins`,
     };
   };
+  const today = day(now),
+    canUseClock = today === p.clock;
+  const priorLogin = p.login;
+  const gotToday = priorLogin?.lastDay === today;
+  const continuing = gotToday || priorLogin?.lastDay === day(now - 86400000);
+  const shownProgress = continuing ? (priorLogin?.position ?? 0) : 0;
+  const loginDay = gotToday ? shownProgress : (shownProgress % 7) + 1;
+  const care = p.care ?? careDefaults();
+  const taskPending = care.training?.date === p.clock ? care.training : null;
+  const hasHabitat = habitatOpen(save);
+  const anyTrainedToday = care.trained.includes(p.clock);
   return {
     materials: p.materials,
+    loginDay,
+    loginTrack: loginTiers.map((reward, i) => ({
+      day: i + 1,
+      reward: `${reward.fragments} ${reward.fragments === 1 ? "fragment" : "fragments"}${reward.tool ? " + " + reward.tool : ""}`,
+      claimed: i < shownProgress && (gotToday || shownProgress < 7),
+      current: i + 1 === loginDay,
+    })),
+    winningStreak: {
+      current: p.winChain?.current ?? 0,
+      best: p.winChain?.best ?? 0,
+      milestones: streakTiers.map((item) => ({
+        target: item.target,
+        reward: `${item.coins} coins${item.tool ? " + " + item.tool : ""}`,
+        claimed: save.claims[streakKey(item.target)] === true,
+      })),
+    },
+    care: companionPhases.map((_, id) => {
+      const unlocked = careUnlocked(save, id),
+        fed = care.fed[id] === p.clock;
+      const trained = care.trained[id] === p.clock,
+        active = taskPending?.id === id;
+      const rank = care.habitats[id],
+        cost = habitatCosts[rank] ?? 0;
+      return {
+        id,
+        unlocked,
+        foodCost: feedCost,
+        feedXP,
+        fed,
+        canFeed: unlocked && canUseClock && !fed && p.materials >= feedCost,
+        canTrain:
+          unlocked &&
+          canUseClock &&
+          save.ally === id &&
+          !taskPending &&
+          !anyTrainedToday,
+        training: !unlocked
+          ? ("locked" as const)
+          : trained
+            ? ("completed" as const)
+            : active
+              ? ("active" as const)
+              : ("available" as const),
+        trainingGoal: `Equip this companion and finish a new puzzle with a 2× cascade today to earn ${trainingXP} XP. One trail drill per day.`,
+        accessories: (Object.keys(accessories) as AccessoryId[]).map((k) => ({
+          id: k,
+          ...accessories[k],
+          owned: care.owned[id].includes(k),
+          equipped: care.outfit[id] === k,
+        })),
+        outfit: care.outfit[id],
+        habitat: {
+          rank,
+          cost,
+          ready: unlocked && hasHabitat && cost > 0 && p.materials >= cost,
+          description: hasHabitat
+            ? `Earn +${rank} companion XP on first clears.`
+            : "Restore all six landmarks on one island to open habitats.",
+        },
+      };
+    }),
     relics: (Object.keys(relics) as RelicId[]).map((id) => ({
       id,
       name: relics[id].name,
@@ -508,6 +761,55 @@ export function progressAction(
     save.claims[key] = true;
     p.materials = Math.min(1e10, p.materials + task.materials);
     save.coins = Math.min(1e10, save.coins + task.coins);
+  } else if (
+    ["feed", "train", "habitat", "buyAccessory", "equipAccessory"].includes(
+      action,
+    )
+  ) {
+    const c = p.care ?? careDefaults();
+    const match = /^([0-4])(?:-([a-z]+))?$/.exec(k);
+    if (!match) return false;
+    const i = Number(match[1]),
+      chosen = match[2];
+    if (!careUnlocked(save, i)) return false;
+    if (action === "feed" && !chosen) {
+      if (
+        day(now) !== p.clock ||
+        c.fed[i] === p.clock ||
+        p.materials < feedCost
+      )
+        return false;
+      p.materials -= feedCost;
+      c.fed[i] = p.clock;
+      grantXP(p, i, feedXP);
+    } else if (action === "train" && !chosen) {
+      if (
+        day(now) !== p.clock ||
+        i !== save.ally ||
+        c.training?.date === p.clock ||
+        c.trained.includes(p.clock)
+      )
+        return false;
+      c.training = { id: i, date: p.clock };
+    } else if (action === "habitat" && !chosen) {
+      const cost = habitatCosts[c.habitats[i]];
+      if (!cost || !habitatOpen(save) || p.materials < cost) return false;
+      p.materials -= cost;
+      c.habitats[i]++;
+    } else if (action === "buyAccessory" && isAccessory(chosen)) {
+      const cost = accessories[chosen].cost;
+      if (c.owned[i].includes(chosen) || p.materials < cost) return false;
+      p.materials -= cost;
+      c.owned[i].push(chosen);
+      c.outfit[i] = chosen;
+    } else if (
+      action === "equipAccessory" &&
+      isAccessory(chosen) &&
+      c.owned[i].includes(chosen)
+    ) {
+      c.outfit[i] = c.outfit[i] === chosen ? null : chosen;
+    } else return false;
+    p.care = c;
   } else return false;
   save.progression = p;
   return true;

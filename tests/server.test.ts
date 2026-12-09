@@ -282,9 +282,33 @@ it("supports a seeded weekly cooperative guardian with authoritative shared dama
     await api.route("POST", "submit", { ticket: b.ticket, actions }, o);
     await api.route("POST", "submit", { ticket: b.ticket, actions }, o);
     const duo = (await api.route("GET", "crew", {}, t)).crew;
-    expect(duo.cleared).toBe(true);
     expect(duo.damage).toBe(first.score * 2);
     expect(duo.contributors).toBe(2);
+    // Crew codes select random boards. Two valid wins sometimes total less than
+    // the shared damage goal, in which case a third contributor takes it over.
+    expect(duo.cleared).toBe(duo.damage >= duo.target);
+    if (!duo.cleared) {
+      expect((await api.route("GET", "me", {}, t)).medals).toBe(0);
+      await api.route("POST", "crew", { code: crew.code }, spectator);
+      const c = await api.route("POST", "attempts", { crew: true }, spectator);
+      expect(c.seed).toBe(a.seed);
+      await api.route(
+        "POST",
+        "submit",
+        { ticket: c.ticket, actions },
+        spectator,
+      );
+      await api.route(
+        "POST",
+        "submit",
+        { ticket: c.ticket, actions },
+        spectator,
+      );
+      const team = (await api.route("GET", "crew", {}, t)).crew;
+      expect(team.damage).toBe(first.score * 3);
+      expect(team.contributors).toBe(3);
+      expect(team.cleared).toBe(true);
+    }
     expect((await api.route("GET", "me", {}, t)).medals).toBe(25);
     expect((await api.route("GET", "me", {}, o)).medals).toBe(25);
     expect((await api.route("POST", "board", {}, t)).rows).toHaveLength(0);
